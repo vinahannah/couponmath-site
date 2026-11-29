@@ -217,13 +217,13 @@ html.cmlock,html.cmlock body{overflow:hidden}
 .dcard .ern small{font-size:14px;color:var(--muted);font-weight:600}
 .dcard .ern b{font-size:16px;color:var(--blue)}
 
-/* Nov 29: phones show only the first tag; computers: You pay / Earn amounts sit next to their labels, a bit bigger */
+/* Nov 29: phones show only the first tag; computers (option B): words left, amounts right, each 16 px in */
 @media (max-width:900px){.dcard .ph .tg span:nth-child(n+2){display:none}}
 @media (min-width:901px){
-  .dcard .tot{justify-content:flex-start;gap:10px}
+  .dcard .tot{justify-content:space-between;padding:0 16px}
   .dcard .tot small{font-size:15px}
   .dcard .tot b{font-size:24px}
-  .dcard .ern{justify-content:flex-start;gap:10px}
+  .dcard .ern{justify-content:space-between;padding:0 16px}
   .dcard .ern small{font-size:15px}
   .dcard .ern b{font-size:18px}
 }
