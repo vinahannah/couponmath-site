@@ -258,3 +258,7 @@ html.cmlock,html.cmlock body{overflow:hidden}
   .sq{flex:0 0 88px;height:86px;border-radius:14px;gap:6px}
   .sq svg{width:20px;height:20px}
 }
+
+/* Dec 3: category chips again (squares removed) */
+.catfl{margin:0 0 14px}
+@media (max-width:700px){.catfl{margin-top:0}}
