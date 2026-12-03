@@ -237,22 +237,25 @@ html.cmlock,html.cmlock body{overflow:hidden}
 .vb:hover{background:#000;color:#fff}
 .vb svg{width:18px;height:18px}
 .vb .ws{display:none}
-.seeall{display:block;margin:14px auto 4px;font:inherit;font-size:15px;font-weight:700;color:#0071E3;background:none;border:0;cursor:pointer;padding:8px 14px}
 .promos{margin-top:20px}
 .sh2{margin:28px 0 12px;font-size:24px;font-weight:800;color:var(--ink)}
-.sqs{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;scrollbar-width:none}
-.sqs::-webkit-scrollbar{display:none}
-.sq{flex:0 0 auto;width:104px;height:104px;border-radius:16px;border:1px solid #DDE1EA;background:#fff;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:inherit;cursor:pointer;padding:6px}
-.sq b{font-size:13.5px;font-weight:700;line-height:1.15;text-align:center}
-.sq small{font-size:12.5px;font-weight:600;opacity:.75}
-.sq.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.sqs{display:grid;grid-template-columns:repeat(var(--n,9),minmax(0,1fr));gap:10px;margin-bottom:16px}
+.sq{min-width:0;height:128px;border-radius:16px;border:1px solid #DDE1EA;background:#fff;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:inherit;cursor:pointer;padding:8px 4px}
+.sq svg{width:32px;height:32px}
+.sq b{font-size:17px;font-weight:800;line-height:1.15;text-align:center}
+.sq small{font-size:12px;font-weight:500;opacity:.6}
+.sq.on{background:#0071E3;border-color:#0071E3;color:#fff}
+.seeall{display:block;width:100%;margin:14px 0 4px;font:inherit;font-size:16px;font-weight:700;color:#0071E3;background:#fff;border:1px solid #DDE1EA;border-radius:14px;cursor:pointer;padding:14px}
+.seeall:hover{border-color:#0071E3}
 @media (max-width:700px){
   .sh{margin:16px 0 10px;gap:8px;flex-wrap:nowrap}
   .sh h2,.sh2{font-size:20px}
   .vb{font-size:12px;padding:6px 10px 6px 7px}
   .vb svg{width:15px;height:15px}
   .vb .wl{display:none}.vb .ws{display:inline}
-  .sqs{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
-  .sq{width:88px;height:88px;border-radius:14px}
-  .sq b{font-size:12px}
+  .sqs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .sq{height:96px;border-radius:14px;gap:4px}
+  .sq svg{width:26px;height:26px}
+  .sq b{font-size:15px}
+  .sq small{font-size:11px}
 }

@@ -105,7 +105,7 @@
     if(promos.length) html+='<div class="grid g4 promos">'+promos.map(promoCard).join('')+'</div>';
     if(cats.length){
       if(!sq||cats.indexOf(sq)<0) sq=cats[0];
-      html+='<h2 class="sh2">All deals</h2><div class="sqs" role="tablist">'+cats.map(function(c){var n=pub.filter(function(d){return (d.category||'other')===c;}).length;return '<button type="button" role="tab" aria-selected="'+(sq===c)+'" class="sq'+(sq===c?' on':'')+'" data-sq="'+esc(c)+'">'+catIcon(c)+'<b>'+esc(label(c))+'</b><small>'+n+'</small></button>';}).join('')+'</div>';
+      html+='<h2 class="sh2">All deals</h2><div class="sqs" role="tablist" style="--n:'+cats.length+'">'+cats.map(function(c){var n=pub.filter(function(d){return (d.category||'other')===c;}).length;return '<button type="button" role="tab" aria-selected="'+(sq===c)+'" class="sq'+(sq===c?' on':'')+'" data-sq="'+esc(c)+'">'+catIcon(c)+'<b>'+esc(label(c))+'</b><small>'+n+'</small></button>';}).join('')+'</div>';
       html+='<div class="grid g4">'+pub.filter(function(d){return (d.category||'other')===sq;}).map(card).join('')+'</div>';
     }
     box.innerHTML=html;
