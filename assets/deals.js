@@ -105,11 +105,14 @@
     if(promos.length) html+='<div class="grid g4 promos">'+promos.map(promoCard).join('')+'</div>';
     if(cats.length){
       if(!sq||cats.indexOf(sq)<0) sq=cats[0];
-      html+='<h2 class="sh2">All deals</h2><div class="sqs" role="tablist" style="--n:'+cats.length+'">'+cats.map(function(c){var n=pub.filter(function(d){return (d.category||'other')===c;}).length;return '<button type="button" role="tab" aria-selected="'+(sq===c)+'" class="sq'+(sq===c?' on':'')+'" data-sq="'+esc(c)+'">'+catIcon(c)+'<b>'+esc(label(c))+'</b><small>'+n+'</small></button>';}).join('')+'</div>';
+      html+='<h2 class="sh2">All deals</h2><div class="sqs" role="tablist" style="--n:'+cats.length+'">'+cats.map(function(c){return '<button type="button" role="tab" aria-selected="'+(sq===c)+'" class="sq'+(sq===c?' on':'')+'" data-sq="'+esc(c)+'">'+catIcon(c)+'<b>'+(c==='personal_care'?'Personal<br>Care':esc(label(c)))+'</b></button>';}).join('')+'</div>';
       html+='<div class="grid g4">'+pub.filter(function(d){return (d.category||'other')===sq;}).map(card).join('')+'</div>';
     }
     box.innerHTML=html;
+    fitSq();
   }
+  function fitSq(){var r=document.querySelector('.sqs');if(!r)return;var hh=[].find.call(r.querySelectorAll('b'),function(b){return b.textContent==='Household';})||r.querySelector('b');if(!hh)return;var w=hh.parentNode.clientWidth-12;var s=innerWidth<=700?17:22;r.style.setProperty('--fs',s+'px');while(hh.getBoundingClientRect().width>w&&s>10){s-=.5;r.style.setProperty('--fs',s+'px');}}
+  addEventListener('resize',function(){fitSq();});
   function draw(){
     var box=$('allDeals'); if(!box) return;
     if(NEW){
