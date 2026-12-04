@@ -262,3 +262,5 @@ html.cmlock,html.cmlock body{overflow:hidden}
 /* Dec 3: category chips again (squares removed) */
 .catfl{margin:0 0 14px}
 @media (max-width:700px){.catfl{margin-top:0}}
+/* Dec 4: computer = the category chips start at the left edge and stretch evenly to the right edge */
+@media (min-width:701px){.catfl,#chips{margin-left:0;margin-right:0;padding-left:0;padding-right:0}.catfl button,#chips button{flex:1 1 auto;padding:10px 12px;font-size:15.5px;text-align:center}}
