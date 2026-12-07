@@ -219,7 +219,7 @@
   function weekShort(w){var m=String(w||'').match(/^([A-Za-z]{3}) (\d+)\s*[–-]\s*([A-Za-z]{3}) (\d+)$/);return m?(m[1]===m[3]?m[1]+' '+m[2]+' – '+m[4]:w):w;}
   var now=new Date().toISOString();
   var q=BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,final_price,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url'+
-    '&is_custom=eq.false&or=(published.eq.true,mix.not.is.null)&week_start=lte.'+encodeURIComponent(now)+'&expires_at=gt.'+encodeURIComponent(now)+'&order=sort_order.asc';
+    '&is_custom=eq.false&haul_only=is.false&or=(published.eq.true,mix.not.is.null)&week_start=lte.'+encodeURIComponent(now)+'&expires_at=gt.'+encodeURIComponent(now)+'&order=sort_order.asc';
   var ad=$('allDeals');
   var tpLoad=NEW?fetch(BASE+'app_content?key=eq.top_picks_videos&select=content',H).then(function(r){return r.json();}).then(function(r){try{var all=JSON.parse(r[0].content)||{};var w=all[nyWeekKey()]||{};tp={videos:[w.v1,w.v2].filter(Boolean),order:w.order||[]};}catch(e){}}).catch(function(){}):Promise.resolve();
   Promise.all([fetch(q,H).then(function(r){return r.json();}),tpLoad]).then(function(res){var rows=res[0];
