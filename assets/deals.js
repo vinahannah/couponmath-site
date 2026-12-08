@@ -90,7 +90,7 @@
     grocery:'<path fill="currentColor" d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49C21.25 4.25 21.08 4 20.96 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>'
   };
   function catIcon(c){return '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">'+(ICP[c]||'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/>')+'</svg>';}
-  var tp={videos:[],order:[]}, topAll=false, sq=null;
+  var tp={videos:[],order:[]}, topAll=false, sq=null, viewAll=false;
   function nyWeekKey(){var d=new Date();var ny=new Date(d.toLocaleString('en-US',{timeZone:'America/New_York'}));ny.setDate(ny.getDate()-ny.getDay());return ny.getFullYear()+'-'+String(ny.getMonth()+1).padStart(2,'0')+'-'+String(ny.getDate()).padStart(2,'0');}
   function drawNew(box,pub,promos,cats){
     var ch=$('chips'); if(ch) ch.hidden=true;
@@ -105,8 +105,14 @@
     if(promos.length) html+='<div class="grid g4 promos">'+promos.map(promoCard).join('')+'</div>';
     if(cats.length){
       if(!sq||cats.indexOf(sq)<0) sq=cats[0];
-      html+='<h2 class="sh2">All deals</h2><div class="fl catfl" role="tablist">'+cats.map(function(c){return '<button type="button" role="tab" aria-selected="'+(sq===c)+'" class="'+(sq===c?'on':'')+'" data-sq="'+esc(c)+'">'+esc(label(c))+'</button>';}).join('')+'</div>';
-      html+='<div class="grid g4">'+pub.filter(function(d){return (d.category||'other')===sq;}).map(card).join('')+'</div>';
+      // Dec 8: "View all" (option B): every deal under small category titles (not remembered on the website)
+      html+='<div class="shva"><h2 class="sh2">All deals</h2><button type="button" class="vab" data-va="1">'+(viewAll?'View by category':'View all')+'</button></div>';
+      if(viewAll){
+        html+=cats.map(function(c){return '<h3 class="vah">'+esc(label(c))+'</h3><div class="grid g4">'+pub.filter(function(d){return (d.category||'other')===c;}).map(card).join('')+'</div>';}).join('');
+      } else {
+        html+='<div class="fl catfl" role="tablist">'+cats.map(function(c){return '<button type="button" role="tab" aria-selected="'+(sq===c)+'" class="'+(sq===c?'on':'')+'" data-sq="'+esc(c)+'">'+esc(label(c))+'</button>';}).join('')+'</div>';
+        html+='<div class="grid g4">'+pub.filter(function(d){return (d.category||'other')===sq;}).map(card).join('')+'</div>';
+      }
     }
     box.innerHTML=html;
   }
@@ -139,6 +145,7 @@
   var ad0=$('allDeals');
   if(ad0) ad0.addEventListener('click',function(e){
     var s=e.target.closest('[data-sq]'); if(s){sq=s.getAttribute('data-sq');draw();track('home_cat',{c:sq});return;}
+    if(e.target.closest('[data-va]')){viewAll=!viewAll;draw();track('home_view_all',{on:viewAll});return;}
     if(e.target.closest('[data-topall]')){topAll=true;draw();track('home_top_all');return;}
     var v=e.target.closest('[data-vid]'); if(v){track('home_top_video',{n:v.getAttribute('data-vid')});}
   });
