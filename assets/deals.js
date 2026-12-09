@@ -241,5 +241,9 @@
     }
     if(!pub.length){if(ad)ad.innerHTML='<div class="empty">This week\'s deals are coming soon.</div>';return;}
     draw();
+    // Dec 8: a shared deal (couponmath.com/?deal=<id>) opens its pop-up right away
+    try{var sid=new URLSearchParams(location.search).get('deal');
+      if(sid){var go=function(){openDeal(sid);track('shared_deal_open',{id:sid});};
+        if(byId[sid])go();else fetch(BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,final_price,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url&id=eq.'+encodeURIComponent(sid),H).then(function(r){return r.json();}).then(function(r){if(r&&r[0]){byId[r[0].id]=r[0];go();}}).catch(function(){});}}catch(e){}
   }).catch(function(){if(ad)ad.innerHTML='<div class="empty">Deals couldn\'t load. Try again in a moment.</div>';});
 })();
