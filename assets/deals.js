@@ -99,7 +99,7 @@
     var html='';
     if(tops.length){
       html+='<div class="sh"><h2><span class="st">★</span> Top Picks</h2><div class="vbs">'+vids+'</div></div>';
-      html+='<div class="grid g4">'+(topAll?tops:tops.slice(0,4)).map(card).join('')+'</div>';
+      html+='<div class="grid g4 topg">'+(topAll?tops:tops.slice(0,4)).map(card).join('')+'</div>';
       if(tops.length>4&&!topAll) html+='<button type="button" class="seeall" data-topall="1">See all Top Picks ›</button>';
     }
     if(promos.length) html+='<div class="grid g4 promos">'+promos.map(promoCard).join('')+'</div>';
@@ -108,7 +108,8 @@
       // Dec 8: "View all" (option B): every deal under small category titles (not remembered on the website)
       html+='<div class="shva"><h2 class="sh2">All deals</h2><button type="button" class="vab" data-va="1">'+(viewAll?'View by category':'View all')+'</button></div>';
       if(viewAll){
-        html+=cats.map(function(c){return '<h3 class="vah">'+esc(label(c))+'</h3><div class="grid g4">'+pub.filter(function(d){return (d.category||'other')===c;}).map(card).join('')+'</div>';}).join('');
+        // Dec 9: no category titles: every deal right under "All deals" (category order kept)
+        html+='<div class="grid g4">'+cats.map(function(c){return pub.filter(function(d){return (d.category||'other')===c;}).map(card).join('');}).join('')+'</div>';
       } else {
         html+='<div class="fl catfl" role="tablist">'+cats.map(function(c){return '<button type="button" role="tab" aria-selected="'+(sq===c)+'" class="'+(sq===c?'on':'')+'" data-sq="'+esc(c)+'">'+esc(label(c))+'</button>';}).join('')+'</div>';
         html+='<div class="grid g4">'+pub.filter(function(d){return (d.category||'other')===sq;}).map(card).join('')+'</div>';
@@ -146,7 +147,7 @@
   if(ad0) ad0.addEventListener('click',function(e){
     var s=e.target.closest('[data-sq]'); if(s){sq=s.getAttribute('data-sq');draw();track('home_cat',{c:sq});return;}
     if(e.target.closest('[data-va]')){viewAll=!viewAll;draw();track('home_view_all',{on:viewAll});if(viewAll){/* Dec 9: "All deals" moves up under the top bar */var h=document.querySelector('.shva'),nv=document.querySelector('.nav');if(h){var y=h.getBoundingClientRect().top+window.pageYOffset-((nv?nv.getBoundingClientRect().height:0)+8);window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}}return;}
-    if(e.target.closest('[data-topall]')){topAll=true;draw();track('home_top_all');return;}
+    if(e.target.closest('[data-topall]')){topAll=true;draw();track('home_top_all');/* Dec 9: scroll so the first deal that was hidden is at the top */var g=document.querySelector('.topg'),c5=g&&g.children[4],nv5=document.querySelector('.nav');if(c5){var y5=c5.getBoundingClientRect().top+window.pageYOffset-((nv5?nv5.getBoundingClientRect().height:0)+10);window.scrollTo({top:Math.max(0,y5),behavior:'smooth'});}return;}
     var v=e.target.closest('[data-vid]'); if(v){track('home_top_video',{n:v.getAttribute('data-vid')});}
   });
 
