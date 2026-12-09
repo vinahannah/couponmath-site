@@ -164,7 +164,9 @@
   root.addEventListener('click',function(e){
     if(e.target===root||e.target.closest('[data-x]')){closeBox();return;}
     var a=e.target.closest('[data-add]'); if(a){addDeal(a.getAttribute('data-add'));return;}
-    var g=e.target.closest('[data-go]'); if(g){go(g.getAttribute('data-go'));}
+    var g=e.target.closest('[data-go]'); if(g){go(g.getAttribute('data-go'));return;}
+    var sh=e.target.closest('[data-share]'); if(sh){shareDeal(sh.getAttribute('data-share'));return;}
+    var mg=e.target.closest('[data-mixgo]'); if(mg){openMix(mg.getAttribute('data-mixgo'));}
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!root.hidden)closeBox();});
   var X='<button type="button" class="cmx" data-x aria-label="Close">✕</button>';
@@ -173,15 +175,35 @@
     var cps=(d.coupons_list||[]).map(function(c){return '<div class="ln g"><span>'+esc(c.description||'Coupon')+'</span><b>-'+money(c.value)+'</b></div>';}).join('');
     return '<div class="ln"><span>Price</span><b>'+money(d.item_price)+'</b></div>'+cps;
   }
-  function openDeal(id){
+  // Dec 9: which store promo a deal belongs to (a promo deal can't be added alone)
+  function promoOf(id){for(var i=0;i<deals.length;i++){var p=deals[i];if(p.mix&&p.mix.dealIds&&p.mix.dealIds.indexOf(id)>=0&&p.mix.live!==false)return p;}return null;}
+  var SH='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  var weekLabel='';
+  function openDeal(id,fromShare){
     var d=byId[id]; if(!d) return;
     var note=d.notes?'<div class="nt">'+esc(d.notes)+'</div>':'';
-    openBox('<div class="cmhd"><span></span>'+X+'</div>'+
-      '<div class="cmtop"><div class="cmph">'+(photo(d)?'<img src="'+esc(photo(d))+'" alt="">':'')+'</div><div class="dnm"><div class="br">'+esc(oneLine(d.brand))+'</div>'+(d.title?'<div class="of">'+esc(d.title)+'</div>':'')+'</div></div>'+
+    var pr=promoOf(d.id);
+    var head=fromShare?'<div class="cmlg"><img src="/icon.png" alt=""><div><b>Coupon <span>Math</span></b><small>CVS deals this week'+(weekLabel?' · '+esc(weekLabel):'')+'</small></div>'+X+'</div>':'<div class="cmhd"><span></span>'+X+'</div>';
+    var btn=pr?'<div class="cmpr"><b>'+esc(pr.mix.promoName||oneLine(pr.brand))+'</b><span>'+esc(offerOf(pr))+'</span><small>Mix &amp; match with other deals in this promo</small></div>'+
+      '<button type="button" class="cmbtn" data-mixgo="'+esc(pr.id)+'">Mix &amp; match</button>'
+      :'<button type="button" class="cmbtn" data-add="'+esc(d.id)+'">Add to my planner</button>';
+    openBox(head+
+      '<div class="cmtop"><div class="cmphw"><div class="cmph">'+(photo(d)?'<img src="'+esc(photo(d))+'" alt="">':'')+'</div><button type="button" class="cmsh" data-share="'+esc(d.id)+'">'+SH+' Share</button></div><div class="dnm"><div class="br">'+esc(oneLine(d.brand))+'</div>'+(d.title?'<div class="of">'+esc(d.title)+'</div>':'')+'</div></div>'+
       note+'<div class="math">'+lines(d)+'<div class="ln yp"><span>You pay</span><b>'+money(d.final_price)+'</b></div>'+
       (d.rewards_earned>0?'<div class="ln er"><span>Earn</span><b>'+money(d.rewards_earned)+' Rewards</b></div>':'')+'</div>'+
-      '<button type="button" class="cmbtn" data-add="'+esc(d.id)+'">Add to my planner</button>','deal');
+      btn+(fromShare?'<button type="button" class="cmsee" data-x>See all of this week\'s deals ›</button>':''),'deal');
     track('home_deal_open',{id:d.id});
+  }
+  // Share: phones = the phone's share menu, computers = copy the link
+  function shareDeal(id){
+    var d=byId[id]; if(!d) return;
+    var url='https://couponmath.com/?deal='+encodeURIComponent(id);
+    var title=oneLine(d.brand)+(d.title?' · '+d.title:'');
+    var phone=matchMedia('(pointer:coarse)').matches;
+    track('site_deal_share',{id:id,how:phone&&navigator.share?'share':'copy'});
+    if(phone&&navigator.share){navigator.share({title:title,url:url}).catch(function(){});return;}
+    var done=function(){var t=document.createElement('div');t.className='cmtoast';t.textContent='Link copied';document.body.appendChild(t);setTimeout(function(){t.remove();},1800);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,function(){prompt('Copy this link',url);});}else{prompt('Copy this link',url);}
   }
   // The sign-up sheet: the deal as it will look in the Planner, then Sign up and add deal
   function addDeal(id){
@@ -236,6 +258,7 @@
     var pub=deals.filter(function(d){return d.published;});
     if(pub.length){
       var wl=pub[0].week_label||'';
+      weekLabel=weekShort(wl);
       if($('dwk')) $('dwk').textContent=wl;
       if($('dwks')) $('dwks').textContent=weekShort(wl);
       var st=$('dstore'); if(st&&pub[0].store) st.textContent=pub[0].store;
@@ -244,7 +267,7 @@
     draw();
     // Dec 8: a shared deal (couponmath.com/?deal=<id>) opens its pop-up right away
     try{var sid=new URLSearchParams(location.search).get('deal');
-      if(sid){var go=function(){openDeal(sid);track('shared_deal_open',{id:sid});};
+      if(sid){var go=function(){openDeal(sid,true);track('shared_deal_open',{id:sid});};
         if(byId[sid])go();else fetch(BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,final_price,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url&id=eq.'+encodeURIComponent(sid),H).then(function(r){return r.json();}).then(function(r){if(r&&r[0]){byId[r[0].id]=r[0];go();}}).catch(function(){});}}catch(e){}
   }).catch(function(){if(ad)ad.innerHTML='<div class="empty">Deals couldn\'t load. Try again in a moment.</div>';});
 })();

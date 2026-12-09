@@ -268,3 +268,17 @@ html.cmlock,html.cmlock body{overflow:hidden}
 @media (max-width:700px){.catfl{margin-top:0}}
 /* Dec 4: computer = the category chips start at the left edge and stretch evenly to the right edge */
 @media (min-width:701px){.catfl,#chips{margin-left:0;margin-right:0;padding-left:0;padding-right:0}.catfl button,#chips button{flex:1 1 auto;padding:10px 12px;font-size:15.5px;text-align:center}}
+
+/* Dec 9: Share, shared-link header, store promo box */
+.cmbox .cmphw{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0}
+.cmsh{font:inherit;display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:#0071E3;font-weight:700;font-size:14px;padding:2px 6px;cursor:pointer}
+.cmlg{display:flex;gap:10px;align-items:center;padding-bottom:12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.cmlg img{width:34px;height:34px;border-radius:8px}
+.cmlg>div{flex:1;min-width:0}
+.cmlg b{font-size:16px;color:#141E3C}.cmlg b span{color:#0050FC}
+.cmlg small{display:block;font-size:12.5px;color:var(--muted);font-weight:500}
+.cmpr{margin-top:12px;background:#E8F2FC;border:1px solid #B5D5F5;border-radius:12px;padding:10px 12px;text-align:center}
+.cmpr b{display:block;color:#0071E3;font-size:16px}.cmpr span{display:block;color:#0071E3;font-size:14px;font-weight:600}
+.cmpr small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.cmsee{font:inherit;display:block;width:100%;margin-top:12px;border:0;background:none;color:#0071E3;font-weight:700;font-size:15px;cursor:pointer}
+.cmtoast{position:fixed;left:50%;top:24px;transform:translateX(-50%);background:#141E3C;color:#fff;font-size:14px;padding:8px 14px;border-radius:20px;z-index:10000}
