@@ -145,7 +145,7 @@
   var ad0=$('allDeals');
   if(ad0) ad0.addEventListener('click',function(e){
     var s=e.target.closest('[data-sq]'); if(s){sq=s.getAttribute('data-sq');draw();track('home_cat',{c:sq});return;}
-    if(e.target.closest('[data-va]')){viewAll=!viewAll;draw();track('home_view_all',{on:viewAll});return;}
+    if(e.target.closest('[data-va]')){viewAll=!viewAll;draw();track('home_view_all',{on:viewAll});if(viewAll){/* Dec 9: "All deals" moves up under the top bar */var h=document.querySelector('.shva'),nv=document.querySelector('.nav');if(h){var y=h.getBoundingClientRect().top+window.pageYOffset-((nv?nv.getBoundingClientRect().height:0)+8);window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}}return;}
     if(e.target.closest('[data-topall]')){topAll=true;draw();track('home_top_all');return;}
     var v=e.target.closest('[data-vid]'); if(v){track('home_top_video',{n:v.getAttribute('data-vid')});}
   });
