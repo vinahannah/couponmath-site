@@ -165,7 +165,7 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
   if(a.classList.contains('buyPlanner'))track('planner'); else if(a.classList.contains('buyTripCheck'))track('tripcheck');
   else if(a.classList.contains('toStore'))track('appstore');
   else if(a.classList.contains('toWeb'))track('web_app');
-  else if(a.getAttribute('aria-label')==='TikTok')track('tiktok'); else if(a.getAttribute('aria-label')==='Instagram')track('instagram');},true);
+  else if(a.getAttribute('aria-label')==='TikTok')track('tiktok'); else if(a.getAttribute('aria-label')==='Instagram')track('instagram'); else if(a.getAttribute('aria-label')==='Pinterest')track('pinterest');},true);
 
 // Keep the looping videos going: restart if a phone stops one at the end, and start again when it scrolls back into view
 (function(){
