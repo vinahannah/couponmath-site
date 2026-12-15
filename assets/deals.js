@@ -90,7 +90,7 @@
     grocery:'<path fill="currentColor" d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49C21.25 4.25 21.08 4 20.96 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>'
   };
   function catIcon(c){return '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">'+(ICP[c]||'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/>')+'</svg>';}
-  var tp={videos:[],order:[]}, topAll=false, sq=null, viewAll=false;
+  var tp={videos:[],order:[]}, topAll=false, sq=null, viewAll=true; // Dec 15: the website opens on View all
   function nyWeekKey(){var d=new Date();var ny=new Date(d.toLocaleString('en-US',{timeZone:'America/New_York'}));ny.setDate(ny.getDate()-ny.getDay());return ny.getFullYear()+'-'+String(ny.getMonth()+1).padStart(2,'0')+'-'+String(ny.getDate()).padStart(2,'0');}
   function drawNew(box,pub,promos,cats){
     var ch=$('chips'); if(ch) ch.hidden=true;
@@ -270,4 +270,19 @@
       if(sid){var go=function(){openDeal(sid,true);track('shared_deal_open',{id:sid});};
         if(byId[sid])go();else fetch(BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,final_price,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url&id=eq.'+encodeURIComponent(sid),H).then(function(r){return r.json();}).then(function(r){if(r&&r[0]){byId[r[0].id]=r[0];go();}}).catch(function(){});}}catch(e){}
   }).catch(function(){if(ad)ad.innerHTML='<div class="empty">Deals couldn\'t load. Try again in a moment.</div>';});
+})();
+
+// Dec 15: phones only: round ↓ / ↑ button bottom right (↓ = jump to the end, ↑ = back to the top once scrolled down)
+(function(){
+  if(!document.body||!document.body.classList.contains('dealsPage'))return;
+  var b=document.createElement('button');b.type='button';b.className='sjump';b.setAttribute('aria-label','Jump to the bottom');
+  var up='<svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12 4l-7 7 1.4 1.4L11 7.8V20h2V7.8l4.6 4.6L19 11z"/></svg>';
+  var dn='<svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12 20l7-7-1.4-1.4L13 16.2V4h-2v12.2l-4.6-4.6L5 13z"/></svg>';
+  var isUp=false;
+  function set(){var y=window.pageYOffset,h=document.documentElement.scrollHeight-window.innerHeight;
+    b.style.display=h>window.innerHeight*0.6?'':'none';
+    var g=document.querySelector('.gbar'),gb=20;if(g){var r=g.getBoundingClientRect();if(r.height&&getComputedStyle(g).display!=='none'&&r.top<window.innerHeight)gb=Math.max(20,window.innerHeight-r.top+10);}b.style.bottom=gb+'px';
+    var u=y>Math.max(400,h*0.35);if(u!==isUp||!b.innerHTML){isUp=u;b.innerHTML=u?up:dn;b.setAttribute('aria-label',u?'Back to the top':'Jump to the bottom');}}
+  b.addEventListener('click',function(){window.scrollTo({top:isUp?0:document.documentElement.scrollHeight,behavior:'smooth'});try{if(window.cmTrack)window.cmTrack('home_jump',{to:isUp?'top':'bottom'});}catch(e){}});
+  document.body.appendChild(b);window.addEventListener('scroll',set,{passive:true});window.addEventListener('resize',set);setInterval(set,1500);set();
 })();
