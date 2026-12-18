@@ -285,4 +285,4 @@ html.cmlock,html.cmlock body{overflow:hidden}
 
 /* Dec 15: phone-only scroll jump button */
 .sjump{display:none}
-@media (max-width:700px){.sjump{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:50;width:46px;height:46px;border-radius:23px;border:1px solid #DDE1E8;background:#fff;color:#0050FC;box-shadow:0 4px 14px rgba(20,30,60,.18);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}}
+@media (max-width:700px){.sjump{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:50;width:44px;height:44px;border-radius:22px;border:1.5px solid #B5D5F5;background:rgba(255,255,255,.96);color:#0071E3;box-shadow:0 3px 8px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}.sjump.on{opacity:1;pointer-events:auto}}

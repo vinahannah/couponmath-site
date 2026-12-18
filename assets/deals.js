@@ -272,17 +272,28 @@
   }).catch(function(){if(ad)ad.innerHTML='<div class="empty">Deals couldn\'t load. Try again in a moment.</div>';});
 })();
 
-// Dec 15: phones only: round ↓ / ↑ button bottom right (↓ = jump to the end, ↑ = back to the top once scrolled down)
+// Dec 17: phones only: round ˅ / ˄ button bottom right, works like the app (ScrollJump):
+// scrolling down = ˅ (jump to the end), scrolling up = ˄ (back to the top), fades 2.5 s after scrolling stops,
+// ˄ stays at the bottom, hidden at the top. Same circle as the app.
 (function(){
   if(!document.body||!document.body.classList.contains('dealsPage'))return;
-  var b=document.createElement('button');b.type='button';b.className='sjump';b.setAttribute('aria-label','Jump to the bottom');
-  var up='<svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12 4l-7 7 1.4 1.4L11 7.8V20h2V7.8l4.6 4.6L19 11z"/></svg>';
-  var dn='<svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M12 20l7-7-1.4-1.4L13 16.2V4h-2v12.2l-4.6-4.6L5 13z"/></svg>';
-  var isUp=false;
-  function set(){var y=window.pageYOffset,h=document.documentElement.scrollHeight-window.innerHeight;
-    b.style.display=h>window.innerHeight*0.6?'':'none';
-    var g=document.querySelector('.gbar'),gb=20;if(g){var r=g.getBoundingClientRect();if(r.height&&getComputedStyle(g).display!=='none'&&r.top<window.innerHeight)gb=Math.max(20,window.innerHeight-r.top+10);}b.style.bottom=gb+'px';
-    var u=y>Math.max(400,h*0.35);if(u!==isUp||!b.innerHTML){isUp=u;b.innerHTML=u?up:dn;b.setAttribute('aria-label',u?'Back to the top':'Jump to the bottom');}}
-  b.addEventListener('click',function(){window.scrollTo({top:isUp?0:document.documentElement.scrollHeight,behavior:'smooth'});try{if(window.cmTrack)window.cmTrack('home_jump',{to:isUp?'top':'bottom'});}catch(e){}});
-  document.body.appendChild(b);window.addEventListener('scroll',set,{passive:true});window.addEventListener('resize',set);setInterval(set,1500);set();
+  var b=document.createElement('button');b.type='button';b.className='sjump';
+  var up='<svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>';
+  var dn='<svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>';
+  var dir=null,lastY=window.pageYOffset,timer=null,jumping=false,EDGE=40;
+  function place(){var g=document.querySelector('.gbar'),gb=20;if(g){var r=g.getBoundingClientRect();if(r.height&&getComputedStyle(g).display!=='none'&&r.top<window.innerHeight)gb=Math.max(20,window.innerHeight-r.top+10);}b.style.bottom=gb+'px';}
+  function show(d){if(d!==dir){dir=d;b.innerHTML=d==='up'?up:dn;b.setAttribute('aria-label',d==='up'?'Back to the top':'Jump to the bottom');}b.classList.add('on');}
+  function hide(){b.classList.remove('on');}
+  function onScroll(){place();var y=window.pageYOffset,max=document.documentElement.scrollHeight-window.innerHeight,dy=y-lastY;lastY=y;
+    if(jumping)return;
+    if(max<=window.innerHeight*0.5){hide();return;}
+    if(y>=max-EDGE){if(timer)clearTimeout(timer);show('up');return;}
+    if(Math.abs(dy)<3)return;
+    var next=dy>0?'down':'up';
+    if(next==='up'&&y<=EDGE){hide();return;}
+    show(next);if(timer)clearTimeout(timer);timer=setTimeout(hide,2500);}
+  b.addEventListener('click',function(){var d=dir;jumping=true;hide();window.scrollTo({top:d==='up'?0:document.documentElement.scrollHeight,behavior:'smooth'});
+    try{if(window.cmTrack)window.cmTrack('home_jump',{to:d==='up'?'top':'bottom'});}catch(e){}
+    setTimeout(function(){jumping=false;lastY=window.pageYOffset;var max=document.documentElement.scrollHeight-window.innerHeight;if(lastY>=max-EDGE)show('up');},900);});
+  document.body.appendChild(b);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',place);place();
 })();
