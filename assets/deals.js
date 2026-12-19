@@ -15,6 +15,16 @@
   function oneLine(s){return String(s||'').replace(/\s*\n\s*/g,' ');}
   function $(id){return document.getElementById(id);}
   function isLink(u){u=String(u||'').trim();return !!u&&!/\s/.test(u)&&/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/|$|\?)/i.test(u);}
+  // Dec 19: same rule as the app: a coupon counts through the end of its last day (local time), then it's left out and
+  // "You pay" goes back up by its amount. Every deal goes through this right after it loads.
+  function expired(c){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec((c&&c.expires)||'');return !!m&&new Date(+m[1],m[2]-1,+m[3],23,59,59,999).getTime()<Date.now();}
+  function fresh(d){
+    var all=d&&d.coupons_list||[],gone=all.filter(expired);if(!gone.length)return d;
+    var lost=gone.reduce(function(t,c){return t+(Number(c.value)||0);},0);
+    d.coupons_list=all.filter(function(c){return !expired(c);});
+    if(d.coupon_value!=null)lost=Math.min(lost,Number(d.coupon_value)||0);
+    d.final_price=Math.round((Number(d.final_price||0)+lost)*100)/100;return d;
+  }
   function signedIn(){try{var v=localStorage.getItem(AUTH);return !!(v&&JSON.parse(v).access_token);}catch(e){return false;}}
   function track(name,props){try{if(window.cmTrack)window.cmTrack(name,props);}catch(e){}}
 
@@ -248,12 +258,12 @@
 
   function weekShort(w){var m=String(w||'').match(/^([A-Za-z]{3}) (\d+)\s*[–-]\s*([A-Za-z]{3}) (\d+)$/);return m?(m[1]===m[3]?m[1]+' '+m[2]+' – '+m[4]:w):w;}
   var now=new Date().toISOString();
-  var q=BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,final_price,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url'+
+  var q=BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,final_price,coupon_value,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url'+
     '&is_custom=eq.false&haul_only=is.false&or=(published.eq.true,mix.not.is.null)&week_start=lte.'+encodeURIComponent(now)+'&expires_at=gt.'+encodeURIComponent(now)+'&order=sort_order.asc';
   var ad=$('allDeals');
   var tpLoad=NEW?fetch(BASE+'app_content?key=eq.top_picks_videos&select=content',H).then(function(r){return r.json();}).then(function(r){try{var all=JSON.parse(r[0].content)||{};var w=all[nyWeekKey()]||{};tp={videos:[w.v1,w.v2].filter(Boolean),order:w.order||[]};}catch(e){}}).catch(function(){}):Promise.resolve();
   Promise.all([fetch(q,H).then(function(r){return r.json();}),tpLoad]).then(function(res){var rows=res[0];
-    deals=Array.isArray(rows)?rows:[];
+    deals=(Array.isArray(rows)?rows:[]).map(fresh);
     deals.forEach(function(d){byId[d.id]=d;});
     var pub=deals.filter(function(d){return d.published;});
     if(pub.length){
@@ -268,7 +278,7 @@
     // Dec 8: a shared deal (couponmath.com/?deal=<id>) opens its pop-up right away
     try{var sid=new URLSearchParams(location.search).get('deal');
       if(sid){var go=function(){openDeal(sid,true);track('shared_deal_open',{id:sid});};
-        if(byId[sid])go();else fetch(BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,final_price,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url&id=eq.'+encodeURIComponent(sid),H).then(function(r){return r.json();}).then(function(r){if(r&&r[0]){byId[r[0].id]=r[0];go();}}).catch(function(){});}}catch(e){}
+        if(byId[sid])go();else fetch(BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,final_price,coupon_value,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url&id=eq.'+encodeURIComponent(sid),H).then(function(r){return r.json();}).then(function(r){if(r&&r[0]){byId[r[0].id]=fresh(r[0]);go();}}).catch(function(){});}}catch(e){}
   }).catch(function(){if(ad)ad.innerHTML='<div class="empty">Deals couldn\'t load. Try again in a moment.</div>';});
 })();
 
