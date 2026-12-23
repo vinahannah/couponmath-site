@@ -48,7 +48,7 @@ body.dealsPage footer{background:#F3F5F9}
 /* Store promo: the app's card (light blue, circle top right, STORE PROMO tag), first in the grid */
 .pcard{position:relative;overflow:hidden;border:1.5px solid #B5D5F5;background:#F2F8FF;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;cursor:pointer}
 .pcard>*{position:relative}
-.pcard .tag{align-self:flex-start;background:#DCEBFF;border-radius:7px;padding:3px 7px;font-size:11px;font-weight:800;letter-spacing:.06em;color:#0071E3}
+.pcard .tag{align-self:flex-start;background:#DCEBFF;border-radius:7px;padding:3px 7px;font-size:11px;font-weight:800;letter-spacing:.06em;color:#0058B8}
 .pcard .pg{height:210px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px}
 .pcard .pg.n1{grid-template-columns:1fr;grid-template-rows:1fr}
 .pcard .pg.n2{grid-template-rows:1fr}
@@ -285,14 +285,14 @@ html.cmlock,html.cmlock body{overflow:hidden}
 
 /* Dec 15: phone-only scroll jump button */
 .sjump{display:none}
-@media (max-width:700px){.sjump{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:50;width:44px;height:44px;border-radius:22px;border:1.5px solid #B5D5F5;background:rgba(255,255,255,.96);color:#0071E3;box-shadow:0 3px 8px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}.sjump.on{opacity:1;pointer-events:auto}}
+@media (max-width:700px){.sjump{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:50;width:44px;height:44px;border-radius:22px;border:1.5px solid #B5D5F5;background:rgba(255,255,255,.96);color:#0071E3;box-shadow:0 3px 8px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s}.sjump.on{opacity:1;visibility:visible;pointer-events:auto}}
 
 /* Dec 21: Top Picks in a soft blue box; "View by category" / "Best deals first" (glows until the first tap) */
 .tops{background:#EEF4FD;border:1px solid #D6E3F5;border-radius:22px;padding:4px 20px 20px;margin-top:22px}
 .tops .sh{margin:14px 0 12px}
 .tops .vbs{margin:0 0 14px}
 .tops .vbs{margin-left:0}
-.tcv{margin-left:auto;font:inherit;font-size:15px;font-weight:700;color:#0071E3;background:none;border:0;border-radius:10px;padding:8px 10px;margin-right:-8px;cursor:pointer;white-space:nowrap}
+.tcv{margin-left:auto;font:inherit;font-size:15px;font-weight:700;color:#0058B8;background:none;border:0;border-radius:10px;padding:8px 10px;margin-right:-8px;cursor:pointer;white-space:nowrap}
 .tcv.glow{background:#E3EEFF;animation:tcg 1.6s ease-in-out infinite alternate}
 @keyframes tcg{from{box-shadow:0 0 0 0 rgba(0,113,227,.0)}to{box-shadow:0 0 14px 4px rgba(0,113,227,.38)}}
 @media (prefers-reduced-motion:reduce){.tcv.glow{animation:none;box-shadow:0 0 10px 3px rgba(0,113,227,.3)}}

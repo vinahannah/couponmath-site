@@ -35,7 +35,7 @@ function buildLook(box){
     st.querySelector('h4').innerHTML=s.a+'<span class="blue">'+s.b+'</span>';
     st.querySelector('.lt p').textContent=s.d;
     mc.querySelector('.num').textContent=(cur+1)+' OF '+SL.length; mc.querySelector('h4').innerHTML=s.a+'<span class="blue">'+s.b+'</span>';
-    [].forEach.call(media.children,function(el,i){el.hidden=i!==cur; var vv=el.querySelector&&el.querySelector('video'); if(vv){ if(i===cur){var p=vv.play(); if(p&&p.catch)p.catch(function(){});} else vv.pause(); }});
+    [].forEach.call(media.children,function(el,i){el.hidden=i!==cur; var vv=el.querySelector&&el.querySelector('video'); if(vv){ if(i===cur)cmStart(vv); else vv.pause(); }});
     [].forEach.call(rt.children,function(b,i){b.classList.toggle('on',i===cur)});
     [].forEach.call(dots.children,function(b,i){b.classList.toggle('on',i===cur)});
   }
@@ -70,6 +70,17 @@ var ov=document.getElementById('ov'), ovv=document.getElementById('ovv');
 if(!ov){ov=document.createElement('div'); ov.className='ov'; ov.id='ov'; ov.hidden=true; ov.innerHTML='<video id="ovv" muted loop playsinline webkit-playsinline></video><button class="x" id="ovx" type="button" aria-label="Close">✕</button>'; document.body.appendChild(ov); ovv=document.getElementById('ovv');}
 ovv.muted=true; ovv.playsInline=true; ovv.setAttribute('webkit-playsinline','');
 var ovFrom=null;
+// Dec 23: pause / play button on every looping video. v.cmStop = the person paused it (or their device asks for less motion): nothing starts it again by itself.
+var CALM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches);
+var PAUSE_I='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>', PLAY_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
+function cmStart(v){ if(v.cmStop) return; var p=v.play(); if(p&&p.catch)p.catch(function(){}); }
+function cmPause(v,host){
+  if(!v||v.cmBtn) return; if(CALM){ v.cmStop=true; v.removeAttribute('autoplay'); v.pause(); }
+  var b=document.createElement('button'); b.type='button'; b.className='vpause'; v.cmBtn=b;
+  function look(){ var off=v.paused; b.innerHTML=off?PLAY_I:PAUSE_I; b.setAttribute('aria-label',off?'Play video':'Pause video'); }
+  b.addEventListener('click',function(e){ e.stopPropagation(); if(v.paused){ v.cmStop=false; cmStart(v); } else { v.cmStop=true; v.pause(); } });
+  v.addEventListener('play',look); v.addEventListener('pause',look); look(); host.appendChild(b);
+}
 function openFull(v){ ovFrom=v; v.pause(); if(ovv.getAttribute('src')!==v.getAttribute('src')) ovv.src=v.getAttribute('src'); ovv.poster=v.poster||''; try{ovv.currentTime=v.currentTime||0;}catch(e){} ov.hidden=false; document.documentElement.style.overflow='hidden'; var p=ovv.play(); if(p&&p.catch)p.catch(function(){}); }
 document.querySelectorAll('[data-pc]').forEach(function(t){
   var sl=t.querySelectorAll('.slide'), vid=t.querySelector('video'), dots=t.querySelectorAll('.cd i');
@@ -78,15 +89,16 @@ document.querySelectorAll('[data-pc]').forEach(function(t){
     dots[0].classList.toggle('on',k===0); dots[1].classList.toggle('on',k===1);
     t.querySelector('.pl').hidden=k===0; t.querySelector('.pr').hidden=k===1;
     t.querySelector('.vlab').hidden=t.querySelector('.fs').hidden=k===0;
-    if(k===1){var p=vid.play(); if(p&&p.catch)p.catch(function(){});} else vid.pause();
+    if(k===1)cmStart(vid); else vid.pause(); if(vid.cmBtn)vid.cmBtn.hidden=k===0;
   }
   t.querySelector('.pr').onclick=function(){show(1)}; t.querySelector('.pl').onclick=function(){show(0)};
-  vid.onclick=function(){ if(vid.paused){vid.play()} else vid.pause(); };
+  cmPause(vid,t); vid.cmBtn.hidden=true;
+  vid.onclick=function(){ vid.cmBtn.click(); };
   t.querySelector('.fs').onclick=function(e){ e.stopPropagation(); openFull(vid); };
   var x0=null; t.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
   t.addEventListener('touchend',function(e){if(x0===null)return; var dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>40)show(dx<0?1:0); x0=null});
 });
-function closeOv(){ovv.pause(); ov.hidden=true; document.documentElement.style.overflow=''; if(ovFrom&&!ovFrom.closest('[hidden]')&&!ovFrom.closest('.slide:not(.on)')){var p=ovFrom.play(); if(p&&p.catch)p.catch(function(){});}}
+function closeOv(){ovv.pause(); ov.hidden=true; document.documentElement.style.overflow=''; if(ovFrom&&!ovFrom.closest('[hidden]')&&!ovFrom.closest('.slide:not(.on)'))cmStart(ovFrom);}
 if(ov){document.getElementById('ovx').onclick=function(e){e.stopPropagation(); closeOv();};
 ov.addEventListener('click',function(e){if(e.target===ov)closeOv()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!ov.hidden)closeOv()});}
@@ -170,12 +182,12 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 // Keep the looping videos going: restart if a phone stops one at the end, and start again when it scrolls back into view
 (function(){
   function keepGoing(v, isOn){
-    v.addEventListener('ended',function(){ if(isOn()&&ov.hidden){ v.currentTime=0; var p=v.play(); if(p&&p.catch)p.catch(function(){}); } });
-    if('IntersectionObserver' in window) new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting&&v.paused&&isOn()&&ov.hidden){ var p=v.play(); if(p&&p.catch)p.catch(function(){}); } }); },{threshold:.25}).observe(v);
-    document.addEventListener('visibilitychange',function(){ if(!document.hidden&&v.paused&&isOn()&&ov.hidden){ var p=v.play(); if(p&&p.catch)p.catch(function(){}); } });
+    v.addEventListener('ended',function(){ if(isOn()&&ov.hidden){ v.currentTime=0; cmStart(v); } });
+    if('IntersectionObserver' in window) new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting&&v.paused&&isOn()&&ov.hidden) cmStart(v); }); },{threshold:.25}).observe(v);
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden&&v.paused&&isOn()&&ov.hidden) cmStart(v); });
   }
   var hv=document.querySelector('.hvid video'); if(hv){ keepGoing(hv,function(){return true;});
-    var hb=document.createElement('button'); hb.type='button'; hb.className='fs hfs'; hb.textContent='⤢ Full screen'; hb.onclick=function(e){e.stopPropagation(); openFull(hv);}; var hw=document.createElement('div'); hw.className='vw'; hv.parentNode.insertBefore(hw,hv); hw.appendChild(hv); hw.appendChild(hb); }
+    var hb=document.createElement('button'); hb.type='button'; hb.className='fs hfs'; hb.textContent='⤢ Full screen'; hb.onclick=function(e){e.stopPropagation(); openFull(hv);}; var hw=document.createElement('div'); hw.className='vw'; hv.parentNode.insertBefore(hw,hv); hw.appendChild(hv); hw.appendChild(hb); cmPause(hv,hw); }
   document.querySelectorAll('video').forEach(function(v){ v.playsInline=true; v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline',''); v.disablePictureInPicture=true; });
   document.querySelectorAll('.media video').forEach(function(v){ keepGoing(v,function(){return !v.closest('[hidden]') && ov.hidden;}); });
 })();

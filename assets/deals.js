@@ -77,9 +77,12 @@
     function rk(v){return /^\W*top\s*picks?\W*$/i.test(v)?0:/\bbogo\b/i.test(v)?1:/^\W*spend\s*deals?\W*$/i.test(v)?2:3;}
     return t.map(function(o,i){return {o:o,i:i};}).sort(function(a,b){return (rk(a.o.x)-rk(b.o.x))||(a.i-b.i);}).map(function(a){var o=a.o;if(/^\s*free\s*$/i.test(o.x))o.x='FREE';return o;});
   }
+  // Dec 23: tag words a shade darker so they're easy to read on their light background (same as the app, constants/dealTags.ts tagInk)
+  var INK={'#0071E3':'#0058B8','#F76707':'#B23C00','#2E7D32':'#1F6B25'};
+  function ink(c){return INK[c.toUpperCase()]||c;}
   function tagsHtml(d){
     var t=tagList(d);if(!t.length)return'';
-    return '<span class="tg">'+t.map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';var top=/^\W*top\s*picks?\W*$/i.test(o.x);return '<span style="color:'+c+';background:'+c+'22">'+(top?'★ ':'')+esc(o.x)+'</span>';}).join('')+'</span>';
+    return '<span class="tg">'+t.map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';var top=/^\W*top\s*picks?\W*$/i.test(o.x);return '<span style="color:'+ink(c)+';background:'+c+'22">'+(top?'★ ':'')+esc(o.x)+'</span>';}).join('')+'</span>';
   }
   function matchQ(d,q){
     if(q==='__top')return tagTexts(d).some(function(t){return /^\W*top\s*picks?\W*$/i.test(t);});
@@ -181,9 +184,9 @@
   // ── Pop-ups ────────────────────────────────────────────────────────────
   var root=document.createElement('div'); root.className='cmov'; root.hidden=true; document.body.appendChild(root);
   var lastFocus=null;
-  function openBox(html,cls){
+  function openBox(html,cls,name){
     lastFocus=document.activeElement;
-    root.innerHTML='<div class="cmbox '+(cls||'')+'" role="dialog" aria-modal="true">'+html+'</div>';
+    root.innerHTML='<div class="cmbox '+(cls||'')+'" role="dialog" aria-modal="true" aria-label="'+esc(name||'Deal')+'">'+html+'</div>';
     root.hidden=false; document.documentElement.classList.add('cmlock');
     var x=root.querySelector('[data-x]'); if(x) x.focus();
   }
@@ -196,6 +199,14 @@
     var mg=e.target.closest('[data-mixgo]'); if(mg){openMix(mg.getAttribute('data-mixgo'));}
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!root.hidden)closeBox();});
+  // Dec 23: while a pop-up is open, Tab stays inside it
+  function stops(){return [].filter.call(root.querySelectorAll('a[href],button,input,select,textarea,iframe,[tabindex="0"]'),function(n){return !n.disabled&&n.offsetParent;});}
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Tab'||root.hidden)return;
+    var s=stops();if(!s.length)return;var a=document.activeElement,i=s.indexOf(a);
+    if(i<0||(e.shiftKey&&i===0)||(!e.shiftKey&&i===s.length-1)){e.preventDefault();s[e.shiftKey?s.length-1:0].focus();}
+  });
+  document.addEventListener('focusin',function(e){if(root.hidden||root.contains(e.target))return;var s=stops();if(s.length)s[0].focus();});
   var X='<button type="button" class="cmx" data-x aria-label="Close">✕</button>';
 
   function lines(d){
@@ -218,7 +229,7 @@
       '<div class="cmtop"><div class="cmphw"><div class="cmph">'+(photo(d)?'<img src="'+esc(photo(d))+'" alt="">':'')+'</div><button type="button" class="cmsh" data-share="'+esc(d.id)+'">'+SH+' Share</button></div><div class="dnm"><div class="br">'+esc(oneLine(d.brand))+'</div>'+(d.title?'<div class="of">'+esc(d.title)+'</div>':'')+'</div></div>'+
       note+'<div class="math">'+lines(d)+'<div class="ln yp"><span>You pay</span><b>'+money(d.final_price)+'</b></div>'+
       (d.rewards_earned>0?'<div class="ln er"><span>Earn</span><b>'+money(d.rewards_earned)+' Rewards</b></div>':'')+'</div>'+
-      btn+(fromShare?'<button type="button" class="cmsee" data-x>See all of this week\'s deals ›</button>':''),'deal');
+      btn+(fromShare?'<button type="button" class="cmsee" data-x>See all of this week\'s deals ›</button>':''),'deal',oneLine(d.brand)||d.title);
     track('home_deal_open',{id:d.id});
   }
   // Share: phones = the phone's share menu, computers = copy the link
@@ -246,7 +257,7 @@
       '<div class="ln"><span class="pc">Price<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><b>'+money(d.item_price)+'</b></div>'+cps+
       '<div class="ln tt"><span>TOTAL</span><b>'+money(d.final_price)+'</b></div></div></div>'+
       '<button type="button" class="cmbtn" data-go="sign-up">Sign up and add deal</button>'+
-      '<div class="alt">Already have an account? <button type="button" data-go="sign-in">Sign in</button></div>','sheet');
+      '<div class="alt">Already have an account? <button type="button" data-go="sign-in">Sign in</button></div>','sheet','Preview of your Planner');
     track('home_add',{id:id});
   }
   var pendingId=null;
@@ -260,7 +271,7 @@
   function openMix(id){
     var p=byId[id]; if(!p) return;
     openBox('<div class="cmhd mx"><span class="mt">Mix &amp; match</span>'+X+'</div>'+
-      '<div class="mxw"><div class="mxl">Loading…</div><iframe title="Mix &amp; match" src="/app/mix/'+encodeURIComponent(id)+'"></iframe></div>','mix');
+      '<div class="mxw"><div class="mxl">Loading…</div><iframe title="Mix &amp; match" src="/app/mix/'+encodeURIComponent(id)+'"></iframe></div>','mix','Mix & match');
     var f=root.querySelector('iframe'), l=root.querySelector('.mxl');
     if(f) f.addEventListener('load',function(){setTimeout(function(){if(l)l.style.display='none';},900);});
     track('home_mix_open',{id:id});
@@ -304,7 +315,7 @@
 // ˄ stays at the bottom, hidden at the top. Same circle as the app.
 (function(){
   if(!document.body||!document.body.classList.contains('dealsPage'))return;
-  var b=document.createElement('button');b.type='button';b.className='sjump';
+  var b=document.createElement('button');b.type='button';b.className='sjump';b.setAttribute('aria-label','Jump to the bottom');
   var up='<svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>';
   var dn='<svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>';
   var dir=null,lastY=window.pageYOffset,timer=null,jumping=false,EDGE=40;
