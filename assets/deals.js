@@ -48,7 +48,7 @@
     var earn=d.rewards_earned>0?'<div class="ern"><small>Earn</small><b>'+money(d.rewards_earned)+'</b></div>':'';
     var id=esc(d.id);
     return '<article class="dcard">'+
-      '<button type="button" class="ph" data-open="'+id+'" aria-label="'+esc(oneLine(d.brand))+' details">'+(photo(d)?'<img loading="lazy" src="'+esc(photo(d))+'" alt="">':'')+tagsHtml(d)+'</button>'+
+      '<button type="button" class="ph" data-open="'+id+'" aria-label="'+esc(tagList(d).map(function(o){return o.x;}).concat(oneLine(d.brand)+' details').join(', '))+'">'+(photo(d)?'<img loading="lazy" src="'+esc(photo(d))+'" alt="">':'')+tagsHtml(d)+'</button>'+
       '<div><button type="button" class="br" data-open="'+id+'">'+esc(oneLine(d.brand))+'</button>'+(d.title?'<div class="of">'+esc(d.title)+'</div>':'')+'</div>'+
       (cps?'<div class="cp">'+cps+'</div>':'')+
       '<div class="tot"><small>You pay</small><b>'+money(d.final_price)+'</b></div>'+earn+
@@ -60,7 +60,7 @@
     var ids=p.mix.dealIds, imgs=[];
     ids.forEach(function(id){var u=photo(byId[id]);if(u&&imgs.indexOf(u)<0)imgs.push(u);});
     var cells=imgs.slice(0,4).map(function(u){return '<span><img loading="lazy" src="'+esc(u)+'" alt=""></span>';});
-    return '<article class="pcard" data-mix="'+esc(p.id)+'" tabindex="0" role="button" aria-label="'+esc(p.mix.promoName||oneLine(p.brand))+', Mix and match">'+
+    return '<article class="pcard" data-mix="'+esc(p.id)+'" tabindex="0" role="button">'+
       '<span class="tag">STORE PROMO</span><div class="pg n'+cells.length+'">'+cells.join('')+'</div>'+
       '<div><div class="br">'+esc(p.mix.promoName||oneLine(p.brand))+'</div><div class="of">'+esc(offerOf(p))+'</div></div>'+
       '<span class="mm">Mix &amp; match ›</span></article>';
