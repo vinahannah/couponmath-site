@@ -78,11 +78,11 @@
     return t.map(function(o,i){return {o:o,i:i};}).sort(function(a,b){return (rk(a.o.x)-rk(b.o.x))||(a.i-b.i);}).map(function(a){var o=a.o;if(/^\s*free\s*$/i.test(o.x))o.x='FREE';return o;});
   }
   // Dec 23: tag words a shade darker so they're easy to read on their light background (same as the app, constants/dealTags.ts tagInk)
-  var INK={'#0071E3':'#0058B8','#F76707':'#B23C00','#2E7D32':'#1F6B25'};
+  var INK={'#0071E3':'#0058B8','#F76707':'#B23C00','#2E7D32':'#1F6B25','#E8A317':'#8A5A00'};
   function ink(c){return INK[c.toUpperCase()]||c;}
   function tagsHtml(d){
     var t=tagList(d);if(!t.length)return'';
-    return '<span class="tg">'+t.map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';var top=/^\W*top\s*picks?\W*$/i.test(o.x);return '<span style="color:'+ink(c)+';background:'+c+'22">'+(top?'★ ':'')+esc(o.x)+'</span>';}).join('')+'</span>';
+    return '<span class="tg">'+t.map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';var top=/^\W*top\s*picks?\W*$/i.test(o.x);if(top)c='#E8A317';return '<span style="color:'+ink(c)+';background:'+(top?'#FFF1CC':c+'22')+'">'+(top?'★ ':'')+esc(o.x)+'</span>';}).join('')+'</span>';
   }
   function matchQ(d,q){
     if(q==='__top')return tagTexts(d).some(function(t){return /^\W*top\s*picks?\W*$/i.test(t);});
@@ -117,11 +117,11 @@
   function drawNew(box,pub,promos,cats){
     var ch=$('chips'); if(ch) ch.hidden=true;
     var tops=pub.filter(function(d){return matchQ(d,'__top');}).map(function(d,i){return {d:d,i:i,b:best(d)};}).sort(function(a,b){return (b.b.pct-a.b.pct)||(a.b.net-b.b.net)||(a.i-b.i);}).map(function(o){return o.d;});
-    var vids=tp.videos.map(function(u,i){var h=/^https?:/i.test(u)?u:'https://'+u;return '<a class="vb" href="'+esc(h)+'" target="_blank" rel="noopener" data-vid="'+(i+1)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>'+(tp.videos.length===1?'Watch video':'<span class="wl">Watch video</span><span class="ws">Video</span> '+(i+1))+'</a>';}).join('');
+    var vids=tp.videos.map(function(u,i){var h=/^https?:/i.test(u)?u:'https://'+u;return '<a class="vb" href="'+esc(h)+'" target="_blank" rel="noopener" data-vid="'+(i+1)+'" aria-label="Watch the Top Picks video'+(tp.videos.length>1?' '+(i+1):'')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>'+(tp.videos.length===1?'Watch video':'<span class="wl">Watch video</span><span class="ws">Video</span> '+(i+1))+'</a>';}).join('');
     var html='';
     if(tops.length){
-      html+='<section class="tops"><div class="sh"><h2><span class="st">★</span> Top Picks</h2><button type="button" class="tcv'+(tcSeen?'':' glow')+'" data-tc="1">'+(topCat?'Best deals first':'View by category')+'</button></div>';
-      if(vids) html+='<div class="vbs">'+vids+'</div>';
+      // Dec 28: the video button sits right of the title (phones: a round ▶)
+      html+='<section class="tops"><div class="sh"><h2><span class="st">★</span> Top Picks</h2>'+(vids?'<span class="vbs">'+vids+'</span>':'')+'<button type="button" class="tcv'+(tcSeen?'':' glow')+'" data-tc="1">'+(topCat?'Best deals first':'View by category')+'</button></div>';
       if(topCat){
         var tcs=cats.filter(function(c){return tops.some(function(d){return (d.category||'other')===c;});});
         html+=tcs.map(function(c){return '<h3 class="tch">'+catIcon(c)+esc(label(c))+'</h3><div class="grid g4">'+tops.filter(function(d){return (d.category||'other')===c;}).map(card).join('')+'</div>';}).join('');

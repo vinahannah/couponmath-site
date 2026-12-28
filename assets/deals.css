@@ -231,8 +231,8 @@ html.cmlock,html.cmlock body{overflow:hidden}
 /* Dec 3: sections layout */
 .sh{display:flex;align-items:center;gap:12px;margin:22px 0 12px;flex-wrap:wrap}
 .sh h2{margin:0;font-size:24px;font-weight:800;color:var(--ink)}
-.sh .st{color:#0071E3}
-.vbs{display:flex;gap:8px;margin-left:auto}
+.sh .st{color:#E8A317}
+.vbs{display:flex;gap:8px}
 .vb{display:inline-flex;align-items:center;gap:4px;background:#111827;color:#fff;text-decoration:none;font-weight:700;font-size:14px;border-radius:999px;padding:7px 14px 7px 10px;white-space:nowrap}
 .vb:hover{background:#000;color:#fff}
 .vb svg{width:18px;height:18px}
@@ -258,6 +258,7 @@ html.cmlock,html.cmlock body{overflow:hidden}
   .vb{font-size:12px;padding:6px 10px 6px 7px}
   .vb svg{width:15px;height:15px}
   .vb .wl{display:none}.vb .ws{display:inline}
+  .tops .vb{width:28px;height:28px;padding:0;justify-content:center;font-size:0;gap:0}.tops .vb .ws{display:none}.tops .vb svg{width:17px;height:17px}
   .sqs{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
   .sq{flex:0 0 88px;height:86px;border-radius:14px;gap:6px}
   .sq svg{width:20px;height:20px}
@@ -288,12 +289,11 @@ html.cmlock,html.cmlock body{overflow:hidden}
 @media (max-width:700px){.sjump{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:50;width:44px;height:44px;border-radius:22px;border:1.5px solid #B5D5F5;background:rgba(255,255,255,.96);color:#0071E3;box-shadow:0 3px 8px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s}.sjump.on{opacity:1;visibility:visible;pointer-events:auto}}
 
 /* Dec 21: Top Picks in a soft blue box; "View by category" / "Best deals first" (glows until the first tap) */
-.tops{background:#EEF4FD;border:1px solid #D6E3F5;border-radius:22px;padding:4px 20px 20px;margin-top:22px}
+.tops{background:#fff;border:1px solid #E6EAF0;border-radius:22px;padding:4px 20px 20px;margin-top:22px;box-shadow:0 2px 10px rgba(20,40,100,.05)}
 .tops .sh{margin:14px 0 12px}
-.tops .vbs{margin:0 0 14px}
-.tops .vbs{margin-left:0}
-.tcv{margin-left:auto;font:inherit;font-size:15px;font-weight:700;color:#0058B8;background:none;border:0;border-radius:10px;padding:8px 10px;margin-right:-8px;cursor:pointer;white-space:nowrap}
-.tcv.glow{background:#E3EEFF;animation:tcg 1.6s ease-in-out infinite alternate}
+.tops .vbs{margin:0}
+.tcv{margin-left:auto;font:inherit;font-size:15px;font-weight:600;color:#5C6880;background:none;border:0;border-radius:10px;padding:8px 10px;margin-right:-8px;cursor:pointer;white-space:nowrap}
+.tcv.glow{background:#EEF1F5;animation:tcg 1.6s ease-in-out infinite alternate}
 @keyframes tcg{from{box-shadow:0 0 0 0 rgba(0,113,227,.0)}to{box-shadow:0 0 14px 4px rgba(0,113,227,.38)}}
 @media (prefers-reduced-motion:reduce){.tcv.glow{animation:none;box-shadow:0 0 10px 3px rgba(0,113,227,.3)}}
 .tch{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;margin:20px 0 10px}
