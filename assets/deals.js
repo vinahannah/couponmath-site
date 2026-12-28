@@ -66,6 +66,29 @@
       '<span class="mm">Mix &amp; match ›</span></article>';
   }
 
+  // Dec 28: one or two promos = a wide row card (computer: 1 = big banner, 2 = side by side; phones: 1 = full-width card)
+  function promoRow(p){
+    var ids=p.mix.dealIds.filter(function(id){return byId[id];}), imgs=[];
+    ids.forEach(function(id){var u=photo(byId[id]);if(u&&imgs.indexOf(u)<0)imgs.push(u);});
+    return '<div class="prow" data-mix="'+esc(p.id)+'" data-n="'+ids.length+'" tabindex="0" role="button">'+
+      '<div class="pl"><span class="tag">STORE PROMO</span><div class="ln"><span class="br">'+esc(p.mix.promoName||oneLine(p.brand))+'</span><span class="of">'+esc(offerOf(p))+'</span></div></div>'+
+      '<div class="pph">'+imgs.slice(0,8).map(function(u){return '<span><img loading="lazy" src="'+esc(u)+'" alt=""></span>';}).join('')+'<span class="more"></span></div>'+
+      '<span class="mm">Mix &amp; match ›</span></div>';
+  }
+  function fitPromos(){
+    [].forEach.call(document.querySelectorAll('.prow'),function(r){
+      if(!r.offsetParent)return;
+      var k=innerWidth<=700?4:5, ph=r.querySelectorAll('.pph>span:not(.more)'), n=Number(r.getAttribute('data-n'))||ph.length, mo=r.querySelector('.more');
+      [].forEach.call(ph,function(e,i){e.style.display=i<k?'':'none';});
+      var left=n-Math.min(k,ph.length); mo.style.display=left>0?'':'none'; mo.innerHTML=left>0?'+'+left+'<small>more</small>':'';
+    });
+  }
+  addEventListener('resize',fitPromos);
+  function promosHtml(ps){
+    if(!ps.length)return'';
+    if(ps.length<=2) return '<div class="promos pw pw'+ps.length+'"><div class="pwr">'+ps.map(promoRow).join('')+'</div><div class="grid g4 pwc">'+ps.map(promoCard).join('')+'</div></div>';
+    return '<div class="grid g4 promos pc">'+ps.map(promoCard).join('')+'</div>';
+  }
   function tagTexts(d){if(!d.deal_tag)return[];if(d.deal_tag!=='Custom')return[d.deal_tag];return String(d.deal_tag_custom||'').split('\n').map(function(t){return t.trim();}).filter(Boolean);}
   // Tags like the app: light color background, colored words; same order as the app (Top Pick, BOGO, Spend Deal, rest)
   var BUILT={BOGO:'#F76707',Freebie:'#2E7D32',Moneymaker:'#E65100'};
@@ -75,6 +98,7 @@
     if(d.deal_tag!=='Custom')t=[{x:d.deal_tag,c:BUILT[d.deal_tag]||'#3B63E8'}];
     else{var tx=String(d.deal_tag_custom||'').split('\n'),cs=String(d.deal_tag_color||'').split('\n');tx.forEach(function(v,i){v=v.trim();if(v)t.push({x:v,c:(/^\s*bogo\b/i.test(v)?'#F76707':(cs[i]||cs[0]||'#3B63E8').trim())});});}
     function rk(v){return /^\W*top\s*picks?\W*$/i.test(v)?0:/\bbogo\b/i.test(v)?1:/^\W*spend\s*deals?\W*$/i.test(v)?2:3;}
+    t=t.filter(function(o){return !/^\W*spend\s*deals?\W*$/i.test(o.x);}); // Dec 28: no Spend Deal tag (same as the app)
     return t.map(function(o,i){return {o:o,i:i};}).sort(function(a,b){return (rk(a.o.x)-rk(b.o.x))||(a.i-b.i);}).map(function(a){var o=a.o;if(/^\s*free\s*$/i.test(o.x))o.x='FREE';return o;});
   }
   // Dec 23: tag words a shade darker so they're easy to read on their light background (same as the app, constants/dealTags.ts tagInk)
@@ -131,7 +155,7 @@
       }
       html+='</section>';
     }
-    if(promos.length) html+='<div class="grid g4 promos">'+promos.map(promoCard).join('')+'</div>';
+    html+=promosHtml(promos);
     if(cats.length){
       if(!sq||cats.indexOf(sq)<0) sq=cats[0];
       // Dec 8: "View all" (option B): every deal under small category titles (not remembered on the website)
@@ -144,7 +168,7 @@
         html+='<div class="grid g4">'+pub.filter(function(d){return (d.category||'other')===sq;}).map(card).join('')+'</div>';
       }
     }
-    box.innerHTML=html;
+    box.innerHTML=html; fitPromos();
   }
   function fitSq(){var r=document.querySelector('.sqs');if(!r)return;var hh=[].find.call(r.querySelectorAll('b'),function(b){return b.textContent==='Household';})||r.querySelector('b');if(!hh)return;var w=hh.parentNode.clientWidth-12;var s=innerWidth<=700?17:22;r.style.setProperty('--fs',s+'px');while(hh.getBoundingClientRect().width>w&&s>10){s-=.5;r.style.setProperty('--fs',s+'px');}}
   addEventListener('resize',function(){fitSq();});
