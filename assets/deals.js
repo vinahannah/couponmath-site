@@ -313,10 +313,20 @@
     var btn=pr?'<div class="cmpr"><b>'+esc(pr.mix.promoName||oneLine(pr.brand))+'</b><span>'+esc(offerOf(pr))+'</span><small>Mix &amp; match with other deals in this promo</small></div>'+
       '<button type="button" class="cmbtn" data-mixgo="'+esc(pr.id)+'">Mix &amp; match</button>'
       :'<button type="button" class="cmbtn" data-add="'+esc(d.id)+'">Add to my planner</button>';
-    openBox(head+
-      '<div class="cmtop"><div class="cmphw"><div class="cmph">'+(photo(d)?'<img src="'+esc(photo(d))+'" alt="">':'')+'</div><button type="button" class="cmsh" data-share="'+esc(d.id)+'">'+SH+' Share</button></div><div class="dnm"><div class="br">'+esc(oneLine(d.brand))+'</div>'+(d.title?'<div class="of">'+esc(d.title)+'</div>':'')+'</div></div>'+
-      note+'<div class="math">'+lines(d)+'<div class="ln yp"><span>You pay</span><b>'+money(d.final_price)+'</b></div>'+
-      (d.rewards_earned>0?'<div class="ln er"><span>Earn</span><b>'+money(d.rewards_earned)+' Rewards</b></div>':'')+'</div>'+
+    // Dec 29 (2): the app's new deal details: share at the top, tag, photo, name (one line per brand line) and the two
+    // titles with a dot, all centered; price box with PRICE / coupons, then Earn | You Pay
+    var bl=String(d.brand||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);
+    var ttl=[d.title,d.title2].map(function(x){return String(x||'').trim();}).filter(Boolean).join(' · ');
+    var tg=tagList(d).filter(function(o){return !/^\W*top\s*picks?\W*$/i.test(o.x)&&!/\bbogo\b/i.test(o.x);});
+    var tgh=tg.length?'<div class="dvtg">'+tg.map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';return '<span style="color:'+ink(c)+';background:'+c+'22">'+esc(o.x)+'</span>';}).join('')+'</div>':'';
+    var cps2=(d.coupons_list||[]).map(function(c){return '<div class="dvr"><span>'+esc(String(c.description||'Coupon').toUpperCase())+'</span><b class="g">-'+money(c.value)+'</b></div>';}).join('');
+    var sum=d.rewards_earned>0?'<div class="dvs"><div><small class="e">Earn</small><b class="e">'+money(d.rewards_earned)+'</b></div><i></i><div><small>You Pay</small><b>'+money(d.final_price)+'</b></div></div>'
+      :'<div class="dvs one"><small>You Pay</small><b>'+money(d.final_price)+'</b></div>';
+    var head2=fromShare?head:'<div class="cmhd dvh"><button type="button" class="dvsh" data-share="'+esc(d.id)+'" aria-label="Share this deal">'+SH+'</button>'+X+'</div>';
+    openBox(head2+(fromShare?'<div class="dvh2"><button type="button" class="dvsh" data-share="'+esc(d.id)+'" aria-label="Share this deal">'+SH+'</button></div>':'')+
+      '<div class="dv2">'+tgh+'<div class="dvph">'+(photo(d)?'<img src="'+esc(photo(d))+'" alt="">':'')+'</div>'+
+      '<div class="dvnm">'+bl.map(esc).join('<br>')+'</div>'+(ttl?'<div class="dvof">'+esc(ttl)+'</div>':'')+'</div>'+
+      note+'<div class="dvbox"><div class="dvr"><span>PRICE</span><b>'+money(d.item_price)+'</b></div>'+cps2+sum+'</div>'+
       btn+(fromShare?'<button type="button" class="cmsee" data-x>See all of this week\'s deals ›</button>':''),'deal',oneLine(d.brand)||d.title);
     track('home_deal_open',{id:d.id});
   }
@@ -404,8 +414,9 @@
 (function(){
   if(!document.body||!document.body.classList.contains('dealsPage'))return;
   var b=document.createElement('button');b.type='button';b.className='btop';b.setAttribute('aria-label','Back to top');
-  b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></svg>Back to top';
-  function place(){var g=document.querySelector('.gbar'),gb=24;if(g){var r=g.getBoundingClientRect();if(r.height&&getComputedStyle(g).display!=='none'&&r.top<window.innerHeight)gb=Math.max(24,window.innerHeight-r.top+12);}b.style.bottom=gb+'px';}
+  // Dec 29 (2): an arrow in a circle, "Back to top" in gray under it; sits higher so it never covers the footer links
+  b.innerHTML='<span class="bc"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></svg></span><span class="bl">Back to top</span>';
+  function place(){var g=document.querySelector('.gbar'),gb=24;if(g){var r=g.getBoundingClientRect();if(r.height&&getComputedStyle(g).display!=='none'&&r.top<window.innerHeight)gb=Math.max(24,window.innerHeight-r.top+12);}b.style.bottom=(gb+70)+'px';}
   // Dec 29 (2): only once they reach the bottom of the page
   function onScroll(){place();var h=document.documentElement.scrollHeight;b.classList.toggle('on',window.pageYOffset>window.innerHeight*0.8&&window.pageYOffset+window.innerHeight>=h-260);}
   b.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});try{if(window.cmTrack)window.cmTrack('home_back_top',{});}catch(e){}});

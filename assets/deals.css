@@ -388,3 +388,46 @@ html.cmlock,html.cmlock body{overflow:hidden}
 .ston{text-align:center;color:#1E7B3A;font-weight:800;font-size:15px;margin:0}
 /* Dec 29 (2): brand name and deal title centered on the cards */
 .dcard .br,.dcard .of{text-align:center;display:block;width:100%}
+/* Dec 29 (2): deal pop-up in the app's new look */
+.cmhd.dvh{display:flex;justify-content:space-between;align-items:center}
+.dvh2{display:flex;justify-content:flex-end;margin:-4px 0 0}
+.dvsh{font:inherit;border:0;background:none;color:#0071E3;cursor:pointer;padding:6px;display:inline-flex}
+.dvsh svg{width:21px;height:21px}
+.dv2{text-align:center}
+.dvtg{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.dvtg span{font-size:12.5px;font-weight:700;border-radius:999px;padding:4px 10px}
+.dvph{height:150px;display:flex;align-items:center;justify-content:center;margin:2px 0 6px}
+.dvph img{max-width:62%;max-height:100%;object-fit:contain}
+.dvnm{font-weight:800;font-size:20px;line-height:1.35;color:#141E3C}
+.dvof{font-size:15px;font-weight:600;color:#3F4A60;margin-top:3px}
+.dvbox{border:1px solid #E1E5EC;border-radius:16px;padding:14px 16px;margin:14px 0 14px}
+.dvr{display:flex;justify-content:space-between;align-items:center;font-size:14px;letter-spacing:.3px;color:#5C6880;padding:4px 0}
+.dvr b{font-size:20px;color:#141E3C;letter-spacing:0}.dvr b.g{color:#2F9E44}
+.dvs{display:flex;border-top:1px solid #E6EAF0;margin-top:10px;padding-top:10px;text-align:center}
+.dvs>div{flex:1}.dvs i{width:1px;background:#E6EAF0}
+.dvs small{display:block;font-size:14px;color:#3F4A60}.dvs b{display:block;font-size:30px;font-weight:800;color:#141E3C}
+.dvs .e{color:#0071E3}
+.dvs.one{justify-content:space-between;align-items:center;text-align:left}.dvs.one small{font-weight:700;color:#141E3C;font-size:16px}
+/* Dec 29 (2): Stores pop-up in the middle of the screen on phones too; "Watch video" words on phones */
+.cmov:has(.cmbox.stbox){align-items:center;padding:20px}
+.cmbox.stbox{border-radius:22px;width:calc(100% - 8px)}
+@media (max-width:700px){
+  .tops .vb{width:auto;height:auto;font-size:12.5px;gap:3px;padding:5px 11px 5px 8px}
+  .tops .vb svg{width:15px;height:15px}
+}
+/* Dec 29 (2): Back to top = a round arrow button with "Back to top" in gray under it, higher up on the right */
+.btop{flex-direction:column;gap:3px;height:auto;padding:0;border:0;background:none;box-shadow:none;border-radius:0;right:14px;color:#5C6880;font:600 11.5px Inter,system-ui,sans-serif}
+.btop .bc{width:46px;height:46px;border-radius:23px;border:1.5px solid #B5D5F5;background:rgba(255,255,255,.97);color:#0071E3;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(20,30,60,.15)}
+.btop:hover{background:none}.btop:hover .bc{background:#F4F8FE}
+.btop .bl{text-shadow:0 0 3px #fff,0 0 3px #fff}
+@media (max-width:700px){.btop{right:12px;height:auto;font-size:11px}}
+@media (min-width:1300px){.btop{right:calc((100vw - 1240px)/2 + 14px)}}
+/* Dec 29 (2): phones: "Get the app" bar runs edge to edge along the bottom (not a floating box) */
+@media (max-width:1719px){
+  .gbar{left:0;right:0;bottom:0;max-width:none;border-radius:16px 16px 0 0;border-width:1px 0 0;padding:10px max(14px,calc((100vw - 900px)/2)) calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(20,30,60,.10)}
+  .dealsPage footer{padding-bottom:96px}
+}
+/* Dec 29 (2): a coupon tag always stays on one line (phones: a bit tighter so "MFR coupon $6.00" fits) */
+.dcard .cp span{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:clip}
+@media (max-width:700px){.dcard .cp span{padding:3px 7px;font-size:12px;letter-spacing:-.1px}}
+@media (max-width:360px){.dcard .cp span{font-size:11px;padding:3px 6px}}
