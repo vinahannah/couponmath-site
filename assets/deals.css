@@ -441,3 +441,13 @@ html.cmlock,html.cmlock body{overflow:hidden}
 .dcard .cp span{flex:0 1 auto;min-width:0}
 .dcard .cp span:not(:only-child){font-size:12px;padding:3px 8px}
 @media (max-width:700px){.dcard .cp{flex-direction:column;align-items:center;flex-wrap:nowrap}.dcard .cp span:not(:only-child){font-size:12px;padding:3px 7px}}
+/* Dec 29 (Hannah, look A): white cards like the deal cards, store color only on the icon, soft tags like deal tags */
+.stbox{background:#fff}
+.strow,.stcvs,.stdg,.stwg{background:#fff;border:1px solid #E1E5EC;box-shadow:0 2px 8px rgba(30,90,168,.08);gap:9px;padding:11px}
+.strow b,.strow strong{white-space:nowrap;min-width:0}
+.stdg b,.stdg strong{color:#141E3C}
+.stnow,.stnext,.stsoon{font-size:12px;font-weight:700;border-radius:7px;padding:4px 8px;border:0;white-space:nowrap;flex-shrink:0}
+.stnow{background:#E6F6EC;color:#1F7A3E}
+.stnext{background:#E8F0FF;color:#0050FC}
+.stsoon{background:#F1F3F7;color:#8A94A8}
+.ston{border:0}
