@@ -87,7 +87,8 @@
   function promosHtml(ps){
     if(!ps.length)return'';
     if(ps.length<=2) return '<div class="promos pw pw'+ps.length+'"><div class="pwr">'+ps.map(promoRow).join('')+'</div><div class="grid g4 pwc">'+ps.map(promoCard).join('')+'</div></div>';
-    return '<div class="grid g4 promos pc">'+ps.map(promoCard).join('')+'</div>';
+    // Dec 29: phones: every store promo gets its own full-width row (like a single promo); computers keep the cards
+    return '<div class="grid g4 promos pc">'+ps.map(promoCard).join('')+'</div><div class="promos pw pw1 pstack">'+ps.map(function(p){return '<div class="pwr">'+promoRow(p)+'</div>';}).join('')+'</div>';
   }
   function tagTexts(d){if(!d.deal_tag)return[];if(d.deal_tag!=='Custom')return[d.deal_tag];return String(d.deal_tag_custom||'').split('\n').map(function(t){return t.trim();}).filter(Boolean);}
   // Tags like the app: light color background, colored words; same order as the app (Top Pick, BOGO, Spend Deal, rest)
@@ -150,8 +151,8 @@
         var tcs=cats.filter(function(c){return tops.some(function(d){return (d.category||'other')===c;});});
         html+=tcs.map(function(c){return '<h3 class="tch">'+catIcon(c)+esc(label(c))+'</h3><div class="grid g4">'+tops.filter(function(d){return (d.category||'other')===c;}).map(card).join('')+'</div>';}).join('');
       } else {
-        html+='<div class="grid g4 topg">'+(topAll?tops:tops.slice(0,4)).map(card).join('')+'</div>';
-        if(tops.length>4&&!topAll) html+='<button type="button" class="seeall" data-topall="1">See all Top Picks ›</button>';
+        // Dec 29: every Top Pick shows (no See all Top Picks button)
+        html+='<div class="grid g4 topg">'+tops.map(card).join('')+'</div>';
       }
       html+='</section>';
     }
@@ -170,15 +171,54 @@
     }
     box.innerHTML=html; fitPromos();
   }
+  // ── Dec 29: new deal layout (app_content deal_layout.everyone, or couponmath.com/?layout=new to preview) ──────────
+  // Line under the title, Top Picks (all, "▶ Watch video"), Store Promos (each its own row), All deals = one list with
+  // category chips. Cards like the app (no hearts, links, "Counts toward", crossed-out regular price, Top Pick / BOGO /
+  // Popular tags); ⓘ next to Earn on the first card. Up and down only.
+  var V2=/[?&]layout=new\b/.test(location.search), v2cat='all';
+  function v2Tags(d){return tagList(d).filter(function(o){return !/^\W*top\s*picks?\W*$/i.test(o.x)&&!/^\s*(bogo|buy \d+ get|popular|coming soon)/i.test(o.x);});}
+  function card2(d,tip){
+    var id=esc(d.id), cps=(d.coupons_list||[]), ct=cps.reduce(function(t,c){return t+(Number(c.value)||0);},0);
+    var pay=Number(d.final_price||0), price=Math.round((pay+ct)*100)/100;
+    var t=v2Tags(d).slice(0,2).map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';return '<span style="color:'+ink(c)+';background:'+c+'22">'+esc(o.x)+'</span>';}).join('');
+    var lines=String(d.brand||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);
+    var rows='<div class="r"><span>Price</span><span>'+money(price)+'</span></div>'+(ct>0?'<div class="r"><span>'+(cps.length>1?'Coupons':'Coupon')+'</span><span>-'+money(ct)+'</span></div>':'');
+    var earn=Number(d.rewards_earned||0);
+    var sum=earn>0?'<div class="s2"><div><small>Earn'+(tip?' <button type="button" class="eti" aria-label="What is Earn?">ⓘ</button><span class="etb" role="tooltip">Earn = Rewards you get back to use on your next trip.</span>':'')+'</small><b class="e">'+money(earn)+'</b></div><i></i><div><small>You Pay</small><b>'+money(pay)+'</b></div></div>'
+      :'<div class="s1"><span>You Pay</span><b>'+money(pay)+'</b></div>';
+    return '<article class="c2"><div class="t2">'+t+'</div>'+
+      '<button type="button" class="p2" data-open="'+id+'" aria-label="'+esc(oneLine(d.brand)+' details')+'">'+(photo(d)?'<img loading="lazy" src="'+esc(photo(d))+'" alt="">':'')+'</button>'+
+      '<button type="button" class="n2" data-open="'+id+'">'+lines.map(esc).join('<br>')+'</button>'+(d.title?'<div class="o2">'+esc(d.title)+'</div>':'<div class="o2"></div>')+
+      '<div class="g2"></div><div class="rs">'+rows+'</div>'+sum+
+      '<button type="button" class="add" data-add="'+id+'">+ Add to Planner</button></article>';
+  }
+  function drawV2(box,pub,promos,cats){
+    var ch=$('chips'); if(ch) ch.hidden=true;
+    var tops=pub.filter(function(d){return matchQ(d,'__top');}).map(function(d,i){return {d:d,i:i,b:best(d)};}).sort(function(a,b){return (b.b.pct-a.b.pct)||(a.b.net-b.b.net)||(a.i-b.i);}).map(function(o){return o.d;});
+    var vids=tp.videos.map(function(u,i){var h=/^https?:/i.test(u)?u:'https://'+u;return '<a class="vb2" href="'+esc(h)+'" target="_blank" rel="noopener" data-vid="'+(i+1)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Watch video'+(tp.videos.length>1?' '+(i+1):'')+'</a>';}).join('');
+    var first=true; function c2(d){var tip=first&&Number(d.rewards_earned||0)>0;if(tip)first=false;return card2(d,tip);}
+    var html='<p class="sub2">Plan your coupon trips faster with Coupon Math. <a href="/take-a-look">How it works ›</a></p>';
+    if(tops.length) html+='<section class="b2"><div class="h2r"><h2><span class="st">★</span> Top Picks</h2>'+vids+'</div><div class="gr2">'+tops.map(c2).join('')+'</div></section>';
+    if(promos.length) html+='<section class="b2 bp2"><div class="h2r"><h2><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#0050FC" d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2z"/></svg> Store Promos</h2></div><div class="promos pw pw1">'+promos.map(function(p){return '<div class="pwr">'+promoRow(p)+'</div>';}).join('')+'</div></section>';
+    if(cats.length){
+      if(v2cat!=='all'&&cats.indexOf(v2cat)<0) v2cat='all';
+      html+='<h2 class="ad2">All deals</h2><div class="ch2" role="tablist"><button type="button" role="tab" data-c2="all" aria-selected="'+(v2cat==='all')+'" class="'+(v2cat==='all'?'on':'')+'">All</button>'+cats.map(function(c){return '<button type="button" role="tab" data-c2="'+esc(c)+'" aria-selected="'+(v2cat===c)+'" class="'+(v2cat===c?'on':'')+'">'+esc(label(c))+'</button>';}).join('')+'</div>';
+      var list=v2cat==='all'?cats.reduce(function(a,c){return a.concat(pub.filter(function(d){return (d.category||'other')===c;}));},[]):pub.filter(function(d){return (d.category||'other')===v2cat;});
+      html+='<section class="b2"><div class="gr2">'+list.map(c2).join('')+'</div></section>';
+    }
+    box.innerHTML=html; fitPromos();
+  }
   function fitSq(){var r=document.querySelector('.sqs');if(!r)return;var hh=[].find.call(r.querySelectorAll('b'),function(b){return b.textContent==='Household';})||r.querySelector('b');if(!hh)return;var w=hh.parentNode.clientWidth-12;var s=innerWidth<=700?17:22;r.style.setProperty('--fs',s+'px');while(hh.getBoundingClientRect().width>w&&s>10){s-=.5;r.style.setProperty('--fs',s+'px');}}
   addEventListener('resize',function(){fitSq();});
   function draw(){
     var box=$('allDeals'); if(!box) return;
     if(NEW){
       var pub0=deals.filter(function(d){return d.published;});
+      document.body.classList.toggle('v2',V2);
       var promos0=deals.filter(function(d){return d.mix&&d.mix.live!==false&&d.mix.dealIds&&d.mix.dealIds.length;});
       var cats0=[];pub0.forEach(function(d){var c=d.category||'other';if(cats0.indexOf(c)<0)cats0.push(c);});
       cats0.sort(function(a,b){var x=ORDER.indexOf(a),y=ORDER.indexOf(b);return (x<0?99:x)-(y<0?99:y);});
+      if(V2){drawV2(box,pub0,promos0,cats0);return;}
       drawNew(box,pub0,promos0,cats0);return;
     }
     var pub=deals.filter(function(d){return d.published;});
@@ -198,6 +238,8 @@
   if(ch0) ch0.addEventListener('click',function(e){var b=e.target.closest('[data-c]');if(!b)return;cat=b.getAttribute('data-c');draw();track('home_chip',{c:cat});});
   var ad0=$('allDeals');
   if(ad0) ad0.addEventListener('click',function(e){
+    var c2b=e.target.closest('[data-c2]'); if(c2b){v2cat=c2b.getAttribute('data-c2');draw();track('home_chip_v2',{c:v2cat});return;}
+    if(e.target.closest('.eti')){var a=e.target.closest('.c2');if(a)a.classList.toggle('tipon');track('home_earn_info');return;}
     var s=e.target.closest('[data-sq]'); if(s){sq=s.getAttribute('data-sq');draw();track('home_cat',{c:sq});return;}
     if(e.target.closest('[data-tc]')){topCat=!topCat;tcSeen=true;try{localStorage.setItem('cm_tops_view','1');}catch(x){}draw();track('home_top_view',{by:topCat?'category':'best'});return;}
     if(e.target.closest('[data-va]')){viewAll=!viewAll;draw();track('home_view_all',{on:viewAll});if(viewAll){/* Dec 9: "All deals" moves up under the top bar */var h=document.querySelector('.shva'),nv=document.querySelector('.nav');if(h){var y=h.getBoundingClientRect().top+window.pageYOffset-((nv?nv.getBoundingClientRect().height:0)+8);window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}}return;}
@@ -313,8 +355,9 @@
   var q=BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,items_detail,final_price,coupon_value,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url'+
     '&is_custom=eq.false&haul_only=is.false&or=(published.eq.true,mix.not.is.null)&week_start=lte.'+encodeURIComponent(now)+'&expires_at=gt.'+encodeURIComponent(now)+'&order=sort_order.asc';
   var ad=$('allDeals');
+  var lyLoad=fetch(BASE+'app_content?key=eq.deal_layout&select=content',H).then(function(r){return r.json();}).then(function(r){try{if(JSON.parse(r[0].content).everyone)V2=true;}catch(e){}}).catch(function(){});
   var tpLoad=NEW?fetch(BASE+'app_content?key=eq.top_picks_videos&select=content',H).then(function(r){return r.json();}).then(function(r){try{var all=JSON.parse(r[0].content)||{};var w=all[nyWeekKey()]||{};tp={videos:[w.v1,w.v2].filter(Boolean),order:w.order||[]};}catch(e){}}).catch(function(){}):Promise.resolve();
-  Promise.all([fetch(q,H).then(function(r){return r.json();}),tpLoad]).then(function(res){var rows=res[0];
+  Promise.all([fetch(q,H).then(function(r){return r.json();}),tpLoad,lyLoad]).then(function(res){var rows=res[0];
     deals=(Array.isArray(rows)?rows:[]).map(fresh);
     deals.forEach(function(d){byId[d.id]=d;});
     var pub=deals.filter(function(d){return d.published;});
@@ -334,28 +377,14 @@
   }).catch(function(){if(ad)ad.innerHTML='<div class="empty">Deals couldn\'t load. Try again in a moment.</div>';});
 })();
 
-// Dec 17: phones only: round ˅ / ˄ button bottom right, works like the app (ScrollJump):
-// scrolling down = ˅ (jump to the end), scrolling up = ˄ (back to the top), fades 2.5 s after scrolling stops,
-// ˄ stays at the bottom, hidden at the top. Same circle as the app.
+// Dec 29: a floating "↑ Back to top" on the right (a little in from the edge), on computers and phones; it shows once
+// they've scrolled down and hides at the top. Replaces the phones' round ˅ / ˄ arrow.
 (function(){
   if(!document.body||!document.body.classList.contains('dealsPage'))return;
-  var b=document.createElement('button');b.type='button';b.className='sjump';b.setAttribute('aria-label','Jump to the bottom');
-  var up='<svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>';
-  var dn='<svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>';
-  var dir=null,lastY=window.pageYOffset,timer=null,jumping=false,EDGE=40;
-  function place(){var g=document.querySelector('.gbar'),gb=20;if(g){var r=g.getBoundingClientRect();if(r.height&&getComputedStyle(g).display!=='none'&&r.top<window.innerHeight)gb=Math.max(20,window.innerHeight-r.top+10);}b.style.bottom=gb+'px';}
-  function show(d){if(d!==dir){dir=d;b.innerHTML=d==='up'?up:dn;b.setAttribute('aria-label',d==='up'?'Back to the top':'Jump to the bottom');}b.classList.add('on');}
-  function hide(){b.classList.remove('on');}
-  function onScroll(){place();var y=window.pageYOffset,max=document.documentElement.scrollHeight-window.innerHeight,dy=y-lastY;lastY=y;
-    if(jumping)return;
-    if(max<=window.innerHeight*0.5){hide();return;}
-    if(y>=max-EDGE){if(timer)clearTimeout(timer);show('up');return;}
-    if(Math.abs(dy)<3)return;
-    var next=dy>0?'down':'up';
-    if(next==='up'&&y<=EDGE){hide();return;}
-    show(next);if(timer)clearTimeout(timer);timer=setTimeout(hide,2500);}
-  b.addEventListener('click',function(){var d=dir;jumping=true;hide();window.scrollTo({top:d==='up'?0:document.documentElement.scrollHeight,behavior:'smooth'});
-    try{if(window.cmTrack)window.cmTrack('home_jump',{to:d==='up'?'top':'bottom'});}catch(e){}
-    setTimeout(function(){jumping=false;lastY=window.pageYOffset;var max=document.documentElement.scrollHeight-window.innerHeight;if(lastY>=max-EDGE)show('up');},900);});
-  document.body.appendChild(b);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',place);place();
+  var b=document.createElement('button');b.type='button';b.className='btop';b.setAttribute('aria-label','Back to top');
+  b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></svg>Back to top';
+  function place(){var g=document.querySelector('.gbar'),gb=24;if(g){var r=g.getBoundingClientRect();if(r.height&&getComputedStyle(g).display!=='none'&&r.top<window.innerHeight)gb=Math.max(24,window.innerHeight-r.top+12);}b.style.bottom=gb+'px';}
+  function onScroll(){place();b.classList.toggle('on',window.pageYOffset>window.innerHeight*0.8);}
+  b.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});try{if(window.cmTrack)window.cmTrack('home_back_top',{});}catch(e){}});
+  document.body.appendChild(b);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',place);place();onScroll();
 })();

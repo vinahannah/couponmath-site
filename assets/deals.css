@@ -324,13 +324,54 @@ html.cmlock,html.cmlock body{overflow:hidden}
 .pw1 .prow .pph .more{font-size:22px}.pw1 .prow .pph .more small{font-size:17px}
 .pw1 .prow .mm{flex:0 0 auto;font-size:18px;padding:16px 30px;margin-top:0;white-space:nowrap}
 @media (max-width:1100px){.pw2 .pwr{grid-template-columns:1fr}}
+/* Dec 29: phones: every store promo its own full-width row (3+ promos too); computers keep the cards for 3+ */
+.pstack{display:none}
 @media (max-width:700px){
-  .promos.pc .pcard{flex:0 0 calc((100% - 10px)/2)}.promos.pc{gap:10px}
-  .promos.pc .pcard:last-child:nth-child(odd){flex-basis:100%}
-  .pw2 .pwr{display:none}.pw2 .pwc{display:grid}
-  .pw1 .prow{flex-direction:column;align-items:stretch;gap:8px;padding:14px}
-  .pw1 .prow .pl{flex:none}.pw1 .prow .br{font-size:19px}.pw1 .prow .of{font-size:15px}
-  .pw1 .prow .pph{justify-content:flex-start;gap:6px}.pw1 .prow .pph span{flex:1 1 0;height:auto}
-  .pw1 .prow .pph .more{font-size:16px}.pw1 .prow .pph .more small{font-size:12.5px}
-  .pw1 .prow .mm{font-size:15px;padding:12px}
+  .promos.pc{display:none}.promos.pstack{display:grid;gap:12px}
+  .pw2 .pwr{grid-template-columns:1fr}.pw2 .pwc{display:none}
+  .pw .prow{flex-direction:column;align-items:stretch;gap:8px;padding:14px}
+  .pw .prow .pl{flex:none}.pw .prow .ln{flex-direction:column;align-items:flex-start;gap:2px;white-space:normal}.pw .prow .br{font-size:19px}.pw .prow .of{font-size:15px}
+  .pw .prow .pph{justify-content:flex-start;gap:6px;flex:none}.pw .prow .pph span{flex:1 1 0;height:auto}
+  .pw .prow .pph .more{font-size:16px}.pw .prow .pph .more small{font-size:12.5px}
+  .pw .prow .mm{font-size:15px;padding:12px}
+}
+/* Dec 29: floating "↑ Back to top" on the right (computers + phones); replaces the phones' round arrow */
+.sjump{display:none!important}
+.btop{position:fixed;right:28px;bottom:24px;z-index:50;display:flex;align-items:center;gap:6px;height:44px;padding:0 16px 0 12px;border-radius:22px;border:1.5px solid #B5D5F5;background:rgba(255,255,255,.97);color:#0071E3;font:700 15px Inter,system-ui,sans-serif;box-shadow:0 4px 12px rgba(20,30,60,.15);cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s}
+.btop.on{opacity:1;visibility:visible;pointer-events:auto}.btop:hover{background:#F4F8FE}
+@media (max-width:700px){.btop{right:20px;font-size:14px;height:42px;bottom:calc(24px + env(safe-area-inset-bottom))}}
+@media (min-width:1300px){.btop{right:calc((100vw - 1240px)/2 + 28px)}}
+/* ── Dec 29: new deal layout (V2): up and down, cards like the app ── */
+.v2 .sub2{margin:-4px 0 16px;font-size:16px;color:#3F4A60}.v2 .sub2 a{color:#0071E3;font-weight:700;text-decoration:none;white-space:nowrap}
+.b2{background:#fff;border:1px solid #E6EAF0;border-radius:20px;padding:16px 18px 18px;margin:0 0 16px;box-shadow:0 3px 10px rgba(20,30,60,.05)}
+.b2 .h2r{display:flex;align-items:center;gap:10px;margin:0 0 14px}.b2 h2{font-size:22px;margin:0;display:flex;align-items:center;gap:6px}.b2 h2 .st{color:#E8A317}
+.vb2{display:inline-flex;align-items:center;gap:4px;background:#141E3C;color:#fff;font-weight:700;font-size:13px;padding:6px 12px 6px 8px;border-radius:16px;text-decoration:none}.vb2 svg{width:16px;height:16px}
+.bp2 .promos.pw{margin-top:0}.bp2 .pwr+.pwr{margin-top:12px}
+.ad2{font-size:24px;margin:22px 2px 10px}
+.ch2{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.ch2 button{background:#fff;border:1px solid #DDE1E8;border-radius:18px;padding:8px 14px;font:600 14px Inter,system-ui,sans-serif;color:#141E3C;cursor:pointer}.ch2 button.on{background:#0050FC;border-color:#0050FC;color:#fff}
+.gr2{display:grid;grid-template-columns:repeat(4,250px);justify-content:center;gap:16px}
+.c2{position:relative;display:flex;flex-direction:column;text-align:center;background:#fff;border:2px solid #C9DFF8;border-radius:18px;padding:12px 14px 14px;box-shadow:0 4px 12px rgba(30,90,168,.1)}
+.c2 .t2{display:flex;gap:4px;min-height:20px;justify-content:flex-start}.c2 .t2 span{font-size:11.5px;font-weight:700;border-radius:7px;padding:2px 7px}
+.c2 .p2{border:0;background:none;padding:0;margin:10px auto 12px;width:62%;height:76px;cursor:pointer}.c2 .p2 img{width:100%;height:100%;object-fit:contain}
+.c2 .n2{border:0;background:none;padding:0;font:700 15px/1.3 Inter,system-ui,sans-serif;color:#141E3C;cursor:pointer;margin-top:4px}
+.c2 .o2{font-size:13px;color:#3F4A60;margin:2px 0 12px;min-height:18px}
+.c2 .g2{flex:1}
+.c2 .rs{border-top:1px solid #E6EAF0;padding:10px 4px;font-size:13.5px;color:#5C6880}.c2 .rs .r{display:flex;justify-content:space-between;padding:3px 0}
+.c2 .s2{display:flex;border-top:1px solid #E6EAF0;padding:10px 0 12px;position:relative}.c2 .s2>div{flex:1;display:flex;flex-direction:column}.c2 .s2 i{width:1px;background:#E6EAF0}
+.c2 .s2 small{font-size:12.5px;color:#3F4A60}.c2 .s2 div:first-child small{color:#0071E3}.c2 .s2 b{font-size:24px;font-weight:800;color:#141E3C}.c2 .s2 b.e{color:#0071E3}
+.c2 .s1{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #E6EAF0;padding:14px 2px 16px}.c2 .s1 span{font-size:13px;color:#141E3C}.c2 .s1 b{font-size:24px;font-weight:800;color:#141E3C}
+.c2 .add{background:#0071E3;color:#fff;border:0;border-radius:10px;padding:11px 2px;font:800 15px Inter,system-ui,sans-serif;cursor:pointer}
+.c2 .eti{border:0;background:none;color:#0071E3;font-size:13px;padding:0 2px;cursor:pointer}
+.c2 .etb{display:none;position:absolute;bottom:100%;left:-4px;width:230px;background:#fff;border:1px solid #DDE1E8;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.35;color:#141E3C;text-align:left;box-shadow:0 6px 16px rgba(20,30,60,.16);z-index:5}
+.c2.tipon .etb{display:block}
+@media (max-width:1180px){.gr2{grid-template-columns:repeat(3,250px)}}
+@media (max-width:900px){.gr2{grid-template-columns:repeat(2,250px)}}
+@media (max-width:700px){
+  .v2 .sub2{font-size:14px;margin:-2px 0 12px}
+  .b2{padding:12px 10px;border-radius:16px}.b2 h2{font-size:18px}.ad2{font-size:20px}
+  .ch2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}.ch2::-webkit-scrollbar{display:none}.ch2 button{flex:none;font-size:13.5px;padding:7px 13px}
+  .gr2{grid-template-columns:1fr 1fr;gap:8px}
+  .c2{padding:10px 10px 11px;border-radius:14px}.c2 .p2{height:56px;width:72%;margin:8px auto 10px}.c2 .n2{font-size:12.5px}.c2 .o2{font-size:11px;margin-bottom:8px}
+  .c2 .rs{font-size:11px;padding:7px 0}.c2 .s2 b,.c2 .s1 b{font-size:17px}.c2 .s2 small{font-size:10px}.c2 .s1 span{font-size:12px}
+  .c2 .add{font-size:12.5px;padding:8px 2px}.c2 .etb{width:180px;font-size:12px}
 }
