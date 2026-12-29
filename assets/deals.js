@@ -34,12 +34,17 @@
   // sign in first (the web app turns it on once they're signed in: @stores_notify_pending_v1)
   var SPEND='@stores_notify_pending_v1';
   var sb=$('storeBtn'), sp=$('storePop');
+  // Dec 29 (4): look G1: each store in a soft tint of its color with a store icon; Walgreens grayed out.
+  // After Notify me: green "You're on the list!" + "You'll receive an email…" (it turns on Email updates); no question line.
+  var SICON=function(c){return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="'+c+'" stroke-width="2" stroke-linejoin="round" d="M4 9l1.5-4h13L20 9M4 9v10h16V9M4 9c0 1.5 1.2 2.5 2.7 2.5S9.3 10.5 9.3 9c0 1.5 1.2 2.5 2.7 2.5S14.7 10.5 14.7 9c0 1.5 1.2 2.5 2.6 2.5S20 10.5 20 9M10 19v-4h4v4"/></svg>';};
+  var ONHTML='<div class="ston">✓ You\'re on the list!</div><p class="stonl">You\'ll receive an email when a new store is added.</p>';
   function storesHtml(on){
-    var row=function(n,t){return '<div class="strow"><b>'+n+'</b>'+t+'</div>';};
+    var row=function(cls,n,ic,t){return '<div class="strow '+cls+'"><span class="stic">'+ic+'</span><b>'+n+'</b>'+t+'</div>';};
     return '<button type="button" class="cmx" data-x aria-label="Close">✕</button><h3 class="sth">Stores</h3>'+
-      row('CVS','<span class="stnow">Available now</span>')+row('Dollar General','<span class="stnext">Coming next!</span>')+row('Walgreens','<span class="stsoon">Coming soon!</span>')+
-      '<p class="stq">Want to know when a new store is added?</p>'+
-      (on?'<p class="ston">✓ You\'ll get an email about new stores</p>':'<button type="button" class="stbtn" data-snotify="1">🔔 Notify me</button>');
+      row('stcvs','CVS',SICON('#fff'),'<span class="stnow">✓ Available now</span>')+
+      row('stdg','Dollar General',SICON('#1A1A1A'),'<span class="stnext">Coming soon!</span>')+
+      row('stwg','Walgreens',SICON('#fff'),'<span class="stsoon">Future store</span>')+
+      (on?ONHTML:'<p class="stq">Want to know when a new store is added?</p><button type="button" class="stbtn" data-snotify="1">🔔 Notify me</button>');
   }
   if(sb){
     if(sp)sp.hidden=true;
@@ -52,7 +57,7 @@
     // Signed in: the web app (hidden) saves it to the account
     var f=document.createElement('iframe');f.src='/app/';f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.style.cssText='position:absolute;width:1px;height:1px;opacity:0;border:0;left:-9999px';document.body.appendChild(f);
     setTimeout(function(){try{f.remove();}catch(e){}},20000);
-    var b=root.querySelector('[data-snotify]');if(b){var p=document.createElement('p');p.className='ston';p.textContent="✓ You'll get an email about new stores";b.replaceWith(p);}
+    var b=root.querySelector('[data-snotify]');if(b){var q=root.querySelector('.stq');if(q)q.remove();var w=document.createElement('div');w.innerHTML=ONHTML;b.replaceWith.apply(b,Array.prototype.slice.call(w.childNodes));}
   }
 
   var deals=[], byId={}, cat='all';
