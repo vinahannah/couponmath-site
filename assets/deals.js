@@ -29,11 +29,30 @@
   function track(name,props){try{if(window.cmTrack)window.cmTrack(name,props);}catch(e){}}
 
   // Store button: same message as the app
+  // Dec 29 (2): the same Stores pop-up as the app (CVS available now, Dollar General coming next, Walgreens coming soon)
+  // with Notify me: signed in on this browser = on right away (the web app saves it to the account); otherwise sign up /
+  // sign in first (the web app turns it on once they're signed in: @stores_notify_pending_v1)
+  var SPEND='@stores_notify_pending_v1';
   var sb=$('storeBtn'), sp=$('storePop');
-  if(sb&&sp){
-    sp.textContent=STORE_MSG;
-    sb.addEventListener('click',function(e){e.stopPropagation();sp.hidden=!sp.hidden;sb.setAttribute('aria-expanded',String(!sp.hidden));});
-    document.addEventListener('click',function(){if(!sp.hidden){sp.hidden=true;sb.setAttribute('aria-expanded','false');}});
+  function storesHtml(on){
+    var row=function(n,t){return '<div class="strow"><b>'+n+'</b>'+t+'</div>';};
+    return '<button type="button" class="cmx" data-x aria-label="Close">✕</button><h3 class="sth">Stores</h3>'+
+      row('CVS','<span class="stnow">Available now</span>')+row('Dollar General','<span class="stnext">Coming next!</span>')+row('Walgreens','<span class="stsoon">Coming soon!</span>')+
+      '<p class="stq">Want to know when a new store is added?</p>'+
+      (on?'<p class="ston">✓ You\'ll get an email about new stores</p>':'<button type="button" class="stbtn" data-snotify="1">🔔 Notify me</button>');
+  }
+  if(sb){
+    if(sp)sp.hidden=true;
+    sb.addEventListener('click',function(e){e.stopPropagation();var on=false;try{on=localStorage.getItem('@stores_notify_v1')==='1';}catch(x){}openBox(storesHtml(on),'stbox','Stores');track('home_stores_open',{});});
+  }
+  function storesNotify(){
+    try{localStorage.setItem(SPEND,'1');}catch(e){}
+    track('home_stores_notify',{signed:signedIn()?1:0});
+    if(!signedIn()){closeBox();location.href='/app/sign-up';return;}
+    // Signed in: the web app (hidden) saves it to the account
+    var f=document.createElement('iframe');f.src='/app/';f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.style.cssText='position:absolute;width:1px;height:1px;opacity:0;border:0;left:-9999px';document.body.appendChild(f);
+    setTimeout(function(){try{f.remove();}catch(e){}},20000);
+    var b=root.querySelector('[data-snotify]');if(b){var p=document.createElement('p');p.className='ston';p.textContent="✓ You'll get an email about new stores";b.replaceWith(p);}
   }
 
   var deals=[], byId={}, cat='all';
@@ -100,6 +119,7 @@
     else{var tx=String(d.deal_tag_custom||'').split('\n'),cs=String(d.deal_tag_color||'').split('\n');tx.forEach(function(v,i){v=v.trim();if(v)t.push({x:v,c:(/^\s*bogo\b/i.test(v)?'#F76707':(cs[i]||cs[0]||'#3B63E8').trim())});});}
     function rk(v){return /^\W*top\s*picks?\W*$/i.test(v)?0:/\bbogo\b/i.test(v)?1:/^\W*spend\s*deals?\W*$/i.test(v)?2:3;}
     t=t.filter(function(o){return !/^\W*spend\s*deals?\W*$/i.test(o.x);}); // Dec 28: no Spend Deal tag (same as the app)
+    t=t.filter(function(o){return !/^\W*top\s*picks?\W*$/i.test(o.x)&&!/\bbogo\b/i.test(o.x);}); // Dec 29 (2): no Top Pick or BOGO tags
     return t.map(function(o,i){return {o:o,i:i};}).sort(function(a,b){return (rk(a.o.x)-rk(b.o.x))||(a.i-b.i);}).map(function(a){var o=a.o;if(/^\s*free\s*$/i.test(o.x))o.x='FREE';return o;});
   }
   // Dec 23: tag words a shade darker so they're easy to read on their light background (same as the app, constants/dealTags.ts tagInk)
@@ -146,7 +166,8 @@
     var html='';
     if(tops.length){
       // Dec 28: the video button sits right of the title (phones: a round ▶)
-      html+='<section class="tops"><div class="sh"><h2><span class="st">★</span> Top Picks</h2>'+(vids?'<span class="vbs">'+vids+'</span>':'')+'<button type="button" class="tcv'+(tcSeen?'':' glow')+'" data-tc="1">'+(topCat?'Best deals first':'View by category')+'</button></div>';
+      html+='<section class="tops"><div class="sh"><h2><span class="st">★</span> Top Picks</h2>'+(vids?'<span class="vbs">'+vids+'</span>':'')+'</div>'; // Dec 29 (2): no View by category in Top Picks
+      topCat=false;
       if(topCat){
         var tcs=cats.filter(function(c){return tops.some(function(d){return (d.category||'other')===c;});});
         html+=tcs.map(function(c){return '<h3 class="tch">'+catIcon(c)+esc(label(c))+'</h3><div class="grid g4">'+tops.filter(function(d){return (d.category||'other')===c;}).map(card).join('')+'</div>';}).join('');
@@ -259,6 +280,7 @@
   function closeBox(){root.hidden=true;root.innerHTML='';document.documentElement.classList.remove('cmlock');if(lastFocus&&lastFocus.focus)lastFocus.focus();}
   root.addEventListener('click',function(e){
     if(e.target===root||e.target.closest('[data-x]')){closeBox();return;}
+    if(e.target.closest('[data-snotify]')){storesNotify();return;}
     var a=e.target.closest('[data-add]'); if(a){addDeal(a.getAttribute('data-add'));return;}
     var g=e.target.closest('[data-go]'); if(g){go(g.getAttribute('data-go'));return;}
     var sh=e.target.closest('[data-share]'); if(sh){shareDeal(sh.getAttribute('data-share'));return;}
@@ -384,7 +406,8 @@
   var b=document.createElement('button');b.type='button';b.className='btop';b.setAttribute('aria-label','Back to top');
   b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></svg>Back to top';
   function place(){var g=document.querySelector('.gbar'),gb=24;if(g){var r=g.getBoundingClientRect();if(r.height&&getComputedStyle(g).display!=='none'&&r.top<window.innerHeight)gb=Math.max(24,window.innerHeight-r.top+12);}b.style.bottom=gb+'px';}
-  function onScroll(){place();b.classList.toggle('on',window.pageYOffset>window.innerHeight*0.8);}
+  // Dec 29 (2): only once they reach the bottom of the page
+  function onScroll(){place();var h=document.documentElement.scrollHeight;b.classList.toggle('on',window.pageYOffset>window.innerHeight*0.8&&window.pageYOffset+window.innerHeight>=h-260);}
   b.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});try{if(window.cmTrack)window.cmTrack('home_back_top',{});}catch(e){}});
   document.body.appendChild(b);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',place);place();onScroll();
 })();

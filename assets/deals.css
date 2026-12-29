@@ -375,3 +375,16 @@ html.cmlock,html.cmlock body{overflow:hidden}
   .c2 .rs{font-size:11px;padding:7px 0}.c2 .s2 b,.c2 .s1 b{font-size:17px}.c2 .s2 small{font-size:10px}.c2 .s1 span{font-size:12px}
   .c2 .add{font-size:12.5px;padding:8px 2px}.c2 .etb{width:180px;font-size:12px}
 }
+/* Dec 29 (2): Stores pop-up (same as the app) */
+.cmbox.stbox{background:#F4F6FA;max-width:360px;padding:20px 18px;position:relative}
+.stbox .cmx{position:absolute;top:12px;right:12px;border:0;background:none;font-size:18px}
+.sth{margin:0 0 14px;text-align:center;font-size:20px;font-weight:800;color:#141E3C}
+.strow{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #EEF1F5;border-radius:14px;padding:14px;margin-top:8px}
+.strow b{font-size:16px;color:#141E3C}
+.stnow,.stnext,.stsoon{font-size:12px;font-weight:800;border-radius:8px;padding:3px 8px}
+.stnow{background:#E6F6EC;color:#1F7A3E}.stnext{background:#0050FC;color:#fff}.stsoon{background:#EEF0F4;color:#5C6880}
+.stq{text-align:center;font-size:14.5px;font-weight:600;color:#141E3C;margin:18px 0 10px}
+.stbtn{display:block;margin:0 auto;font:inherit;background:#FFF4CC;color:#5A4200;border:0;border-radius:20px;padding:9px 18px;font-weight:800;font-size:15px;cursor:pointer}
+.ston{text-align:center;color:#1E7B3A;font-weight:800;font-size:15px;margin:0}
+/* Dec 29 (2): brand name and deal title centered on the cards */
+.dcard .br,.dcard .of{text-align:center;display:block;width:100%}
