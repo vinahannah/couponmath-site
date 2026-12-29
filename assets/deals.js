@@ -68,7 +68,7 @@
     var id=esc(d.id);
     return '<article class="dcard">'+
       '<button type="button" class="ph" data-open="'+id+'" aria-label="'+esc(tagList(d).map(function(o){return o.x;}).concat(oneLine(d.brand)+' details').join(', '))+'">'+(photo(d)?'<img loading="lazy" src="'+esc(photo(d))+'" alt="">':'')+tagsHtml(d)+'</button>'+
-      '<div><button type="button" class="br" data-open="'+id+'">'+esc(oneLine(d.brand))+'</button>'+(d.title?'<div class="of">'+esc(d.title)+'</div>':'')+'</div>'+
+      '<div><button type="button" class="br" data-open="'+id+'">'+esc(oneLine(d.brand))+'</button>'+(d.title?'<div class="of">'+esc(d.title)+'</div>':'<div class="of" aria-hidden="true">&nbsp;</div>')+'</div>'+
       (cps?'<div class="cp">'+cps+'</div>':'')+
       '<div class="tot"><small>You pay</small><b>'+money(d.final_price)+'</b></div>'+earn+
       '<button type="button" class="add" data-add="'+id+'">Add to Planner</button></article>';
