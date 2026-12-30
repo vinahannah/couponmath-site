@@ -39,9 +39,10 @@
   var SICON=function(c){return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="'+c+'" stroke-width="2" stroke-linejoin="round" d="M4 9l1.5-4h13L20 9M4 9v10h16V9M4 9c0 1.5 1.2 2.5 2.7 2.5S9.3 10.5 9.3 9c0 1.5 1.2 2.5 2.7 2.5S14.7 10.5 14.7 9c0 1.5 1.2 2.5 2.6 2.5S20 10.5 20 9M10 19v-4h4v4"/></svg>';};
   var ONHTML='<div class="ston">✓ You\'re on the list!</div><p class="stonl">You\'ll receive an email when a new store is added.</p>';
   function storesHtml(on){
-    var row=function(cls,n,ic,t){return '<div class="strow '+cls+'"><span class="stic">'+ic+'</span><b>'+n+'</b>'+t+'</div>';};
+    // Dec 29 (Hannah): the CVS row is a button: closes the box and goes to the top of the CVS deals; the other stores aren't tappable
+    var row=function(cls,n,ic,t,go){return go?'<button type="button" class="strow strowb '+cls+'" data-scvs="1" aria-label="See CVS deals"><span class="stic">'+ic+'</span><b>'+n+'</b>'+t+'</button>':'<div class="strow '+cls+'"><span class="stic">'+ic+'</span><b>'+n+'</b>'+t+'</div>';};
     return '<button type="button" class="cmx" data-x aria-label="Close">✕</button><h3 class="sth">Stores</h3>'+
-      row('stcvs','CVS',SICON('#fff'),'<span class="stnow">✓ Available now</span>')+
+      row('stcvs','CVS',SICON('#fff'),'<span class="stnow">✓ Available now</span>',1)+
       row('stdg','Dollar General',SICON('#1A1A1A'),'<span class="stnext">Coming soon!</span>')+
       row('stwg','Walgreens',SICON('#fff'),'<span class="stsoon">Future store</span>')+
       (on?ONHTML:'<p class="stq">Want to know when a new store is added?</p><button type="button" class="stbtn" data-snotify="1">🔔 Notify me</button>');
@@ -51,20 +52,27 @@
     sb.addEventListener('click',function(e){e.stopPropagation();var on=false;try{on=localStorage.getItem('@stores_notify_v1')==='1';}catch(x){}openBox(storesHtml(on),'stbox','Stores');track('home_stores_open',{});});
   }
   function storesNotify(){
-    try{localStorage.setItem(SPEND,'1');}catch(e){}
-    track('home_stores_notify',{signed:signedIn()?1:0});
-    if(!signedIn()){closeBox();location.href='/app/sign-up';return;}
-    // Signed in: the web app (hidden) saves it to the account
-    var f=document.createElement('iframe');f.src='/app/';f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.style.cssText='position:absolute;width:1px;height:1px;opacity:0;border:0;left:-9999px';document.body.appendChild(f);
-    setTimeout(function(){try{f.remove();}catch(e){}},20000);
-    var b=root.querySelector('[data-snotify]');if(b){var q=root.querySelector('.stq');if(q)q.remove();var w=document.createElement('div');w.innerHTML=ONHTML;b.replaceWith.apply(b,Array.prototype.slice.call(w.childNodes));}
+    // Dec 29 (Hannah): the website has no sign-in of its own, so Notify me always goes to the web app:
+    // signed in there = it turns on and the app shows the Stores box (green); not signed in = Sign up first (then it turns on).
+    try{localStorage.setItem(SPEND,'1');localStorage.setItem('@stores_open_v1','1');}catch(e){}
+    var si=signedIn();
+    track('home_stores_notify',{signed:si?1:0});
+    closeBox();
+    location.href=si?'/app/':'/app/sign-up';
   }
+
 
   var deals=[], byId={}, cat='all';
   var SC='<svg class="sc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6"/></svg>';
   function photo(d){return d&&(d.image_url||(d.image_urls&&d.image_urls[0]))||'';}
 
   // Deal card (style 1): name, deal in gray, coupon tags, Earn left / You pay right
+  // Dec 30: one small gray Price line (Reg. crossed out when on sale)
+  function prLine(d){
+    var p=Number(d.item_price)||0;if(!(p>0))return'';
+    var reg=(d.items_detail||[]).reduce(function(t,i){var q=Number(i&&i.quantity)||1;return t+((i&&i.onSale&&Number(i.regularPrice)>Number(i.price))?Number(i.regularPrice):Number((i&&(i.originalPrice||i.price))||0))*q;},0);
+    return '<div class="pr"><span>Price</span><span>'+(reg>p+0.004?'<em><i class="rg">Reg. </i><s>'+money(reg)+'</s></em> ':'')+money(p)+'</span></div>';
+  }
   function card(d){
     var cps=(d.coupons_list||[]).map(function(c){return '<span>'+esc(c.description||'Coupon')+' '+money(c.value)+SC+'</span>';}).join('');
     // Option B (Nov 25): Earn as a blue badge on the photo; You pay on one line
@@ -74,8 +82,8 @@
     return '<article class="dcard">'+
       '<button type="button" class="ph" data-open="'+id+'" aria-label="'+esc(tagList(d).map(function(o){return o.x;}).concat(oneLine(d.brand)+' details').join(', '))+'">'+(photo(d)?'<img loading="lazy" src="'+esc(photo(d))+'" alt="">':'')+tagsHtml(d)+'</button>'+
       '<div><button type="button" class="br" data-open="'+id+'">'+esc(oneLine(d.brand))+'</button>'+(d.title?'<div class="of">'+esc(d.title)+'</div>':'<div class="of" aria-hidden="true">&nbsp;</div>')+'</div>'+
-      (cps?'<div class="cp">'+cps+'</div>':'')+
-      '<div class="tot"><small>You pay</small><b>'+money(d.final_price)+'</b></div>'+earn+
+      (cps?'<div class="cp">'+cps+'</div>':'')+prLine(d)+
+      (d.rewards_earned>0?'<div class="sbs"><div><small>Earn</small><b class="e">'+money(d.rewards_earned)+'</b></div><i></i><div><small>You pay</small><b>'+money(d.final_price)+'</b></div></div>':'<div class="tot"><small>You pay</small><b>'+money(d.final_price)+'</b></div>')+
       '<button type="button" class="add" data-add="'+id+'">Add to Planner</button></article>';
   }
   function offerOf(p){return String(p.title||'').replace(/^Spend (\$[\d.]+) get (\$[\d.]+)$/i,'Spend $1, get $2 in Rewards');}
@@ -130,9 +138,11 @@
   // Dec 23: tag words a shade darker so they're easy to read on their light background (same as the app, constants/dealTags.ts tagInk)
   var INK={'#0071E3':'#0058B8','#F76707':'#B23C00','#2E7D32':'#1F6B25','#E8A317':'#8A5A00'};
   function ink(c){return INK[c.toUpperCase()]||c;}
+  // Dec 30: Money maker tag gets the $ icon like the app (MaterialIcons attach-money)
+  var MMI='<svg class="mmi" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="vertical-align:-1px;margin-right:2px"><path fill="currentColor" d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>';
   function tagsHtml(d){
     var t=tagList(d);if(!t.length)return'';
-    return '<span class="tg">'+t.map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';var top=/^\W*top\s*picks?\W*$/i.test(o.x);if(top)c='#E8A317';return '<span style="color:'+ink(c)+';background:'+(top?'#FFF1CC':c+'22')+'">'+(top?'★ ':'')+esc(o.x)+'</span>';}).join('')+'</span>';
+    return '<span class="tg">'+t.map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';var top=/^\W*top\s*picks?\W*$/i.test(o.x);if(top)c='#E8A317';var mm=/money\s*maker/i.test(o.x);return '<span style="color:'+ink(c)+';background:'+(top?'#FFF1CC':c+'22')+'">'+(top?'★ ':'')+(mm?MMI:'')+esc(o.x)+'</span>';}).join('')+'</span>';
   }
   function matchQ(d,q){
     if(q==='__top')return tagTexts(d).some(function(t){return /^\W*top\s*picks?\W*$/i.test(t);});
@@ -206,7 +216,7 @@
   function card2(d,tip){
     var id=esc(d.id), cps=(d.coupons_list||[]), ct=cps.reduce(function(t,c){return t+(Number(c.value)||0);},0);
     var pay=Number(d.final_price||0), price=Math.round((pay+ct)*100)/100;
-    var t=v2Tags(d).slice(0,2).map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';return '<span style="color:'+ink(c)+';background:'+c+'22">'+esc(o.x)+'</span>';}).join('');
+    var t=v2Tags(d).slice(0,2).map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';return '<span style="color:'+ink(c)+';background:'+c+'22">'+(/money\s*maker/i.test(o.x)?MMI:'')+esc(o.x)+'</span>';}).join('');
     var lines=String(d.brand||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);
     var rows='<div class="r"><span>Price</span><span>'+money(price)+'</span></div>'+(ct>0?'<div class="r"><span>'+(cps.length>1?'Coupons':'Coupon')+'</span><span>-'+money(ct)+'</span></div>':'');
     var earn=Number(d.rewards_earned||0);
@@ -286,6 +296,7 @@
   root.addEventListener('click',function(e){
     if(e.target===root||e.target.closest('[data-x]')){closeBox();return;}
     if(e.target.closest('[data-snotify]')){storesNotify();return;}
+    if(e.target.closest('[data-scvs]')){closeBox();window.scrollTo({top:0,behavior:'smooth'});track('home_stores_cvs',{});return;}
     var a=e.target.closest('[data-add]'); if(a){addDeal(a.getAttribute('data-add'));return;}
     var g=e.target.closest('[data-go]'); if(g){go(g.getAttribute('data-go'));return;}
     var sh=e.target.closest('[data-share]'); if(sh){shareDeal(sh.getAttribute('data-share'));return;}
@@ -323,7 +334,7 @@
     var bl=String(d.brand||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);
     var ttl=[d.title,d.title2].map(function(x){return String(x||'').trim();}).filter(Boolean).join(' · ');
     var tg=tagList(d).filter(function(o){return !/^\W*top\s*picks?\W*$/i.test(o.x)&&!/\bbogo\b/i.test(o.x);});
-    var tgh=tg.length?'<div class="dvtg">'+tg.map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';return '<span style="color:'+ink(c)+';background:'+c+'22">'+esc(o.x)+'</span>';}).join('')+'</div>':'';
+    var tgh=tg.length?'<div class="dvtg">'+tg.map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';return '<span style="color:'+ink(c)+';background:'+c+'22">'+(/money\s*maker/i.test(o.x)?MMI:'')+esc(o.x)+'</span>';}).join('')+'</div>':'';
     var cps2=(d.coupons_list||[]).map(function(c){return '<div class="dvr"><span>'+esc(String(c.description||'Coupon').toUpperCase())+'</span><b class="g">-'+money(c.value)+'</b></div>';}).join('');
     var sum=d.rewards_earned>0?'<div class="dvs"><div><small class="e">Earn</small><b class="e">'+money(d.rewards_earned)+'</b></div><i></i><div><small>You Pay</small><b>'+money(d.final_price)+'</b></div></div>'
       :'<div class="dvs one"><small>You Pay</small><b>'+money(d.final_price)+'</b></div>';
