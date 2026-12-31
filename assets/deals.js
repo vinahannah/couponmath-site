@@ -403,7 +403,8 @@
   var q=BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,items_detail,final_price,coupon_value,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url'+
     '&is_custom=eq.false&haul_only=is.false&or=(published.eq.true,mix.not.is.null)&week_start=lte.'+encodeURIComponent(now)+'&expires_at=gt.'+encodeURIComponent(now)+'&order=sort_order.asc';
   var ad=$('allDeals');
-  var lyLoad=fetch(BASE+'app_content?key=eq.deal_layout&select=content',H).then(function(r){return r.json();}).then(function(r){try{if(JSON.parse(r[0].content).everyone)V2=true;}catch(e){}}).catch(function(){});
+  // Jan 1 (Hannah): the website keeps today's look even when the app switches everyone to the new layout; ?layout=new still previews it
+  var lyLoad=Promise.resolve();
   var tpLoad=NEW?fetch(BASE+'app_content?key=eq.top_picks_videos&select=content',H).then(function(r){return r.json();}).then(function(r){try{var all=JSON.parse(r[0].content)||{};var w=all[nyWeekKey()]||{};tp={videos:[w.v1,w.v2].filter(Boolean),order:w.order||[]};}catch(e){}}).catch(function(){}):Promise.resolve();
   Promise.all([fetch(q,H).then(function(r){return r.json();}),tpLoad,lyLoad]).then(function(res){var rows=res[0];
     deals=(Array.isArray(rows)?rows:[]).map(fresh);
