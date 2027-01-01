@@ -25,6 +25,19 @@
     if(d.coupon_value!=null)lost=Math.min(lost,Number(d.coupon_value)||0);
     d.final_price=Math.round((Number(d.final_price||0)+lost)*100)/100;return d;
   }
+  // Jan 1 (#46): parts Hannah hid (Shown/Hidden eyes, deals.upcoming_hide) stay hidden, same as the app:
+  // lines hidden = no price lines; coupons hidden = not shown or taken off; either one = no You pay; Rewards hidden = no Earn
+  function hide(d){
+    var h=d&&d.upcoming_hide; if(!h)return d;
+    // Jan 1: hidden coupons come back onto final_price, so nothing (Under $5, Price) hints at them
+    if(h.coupons){var hc=(d.coupons_list||[]).reduce(function(t,c){return t+(Number(c.value)||0);},0)||Number(d.coupon_value)||0;d.final_price=Math.round((Number(d.final_price||0)+hc)*100)/100;d.coupons_list=[];d.coupon_value=0;}
+    if(h.lines){d.item_price=0;d.items_detail=[];}
+    if(h.rewards)d.rewards_earned=0;
+    if(h.lines||h.coupons)d._noPay=1;
+    return d;
+  }
+  function prep(d){return hide(fresh(d));}
+  function ttl(d){return [d.title,d.title2].map(function(x){return String(x||'').trim();}).filter(Boolean).join(' · ');}
   function signedIn(){try{var v=localStorage.getItem(AUTH);return !!(v&&JSON.parse(v).access_token);}catch(e){return false;}}
   function track(name,props){try{if(window.cmTrack)window.cmTrack(name,props);}catch(e){}}
 
@@ -81,10 +94,22 @@
     var id=esc(d.id);
     return '<article class="dcard">'+
       '<button type="button" class="ph" data-open="'+id+'" aria-label="'+esc(tagList(d).map(function(o){return o.x;}).concat(oneLine(d.brand)+' details').join(', '))+'">'+(photo(d)?'<img loading="lazy" src="'+esc(photo(d))+'" alt="">':'')+tagsHtml(d)+'</button>'+
-      '<div><button type="button" class="br" data-open="'+id+'">'+esc(oneLine(d.brand))+'</button>'+(d.title?'<div class="of">'+esc(d.title)+'</div>':'<div class="of" aria-hidden="true">&nbsp;</div>')+'</div>'+
-      (cps?'<div class="cp">'+cps+'</div>':'')+prLine(d)+
-      (d.rewards_earned>0?'<div class="sbs"><div><small>Earn</small><b class="e">'+money(d.rewards_earned)+'</b></div><i></i><div><small>You pay</small><b>'+money(d.final_price)+'</b></div></div>':'<div class="tot"><small>You pay</small><b>'+money(d.final_price)+'</b></div>')+
-      '<button type="button" class="add" data-add="'+id+'">Add to Planner</button></article>';
+      '<div><button type="button" class="br" data-open="'+id+'">'+esc(oneLine(d.brand))+'</button>'+(ttl(d)?'<div class="of">'+esc(ttl(d))+'</div>':'<div class="of" aria-hidden="true">&nbsp;</div>')+'</div>'+
+      (cps?'<div class="cp">'+cps+'</div>':'')+prLine(d)+sumHtml(d)+addBtn(d,'Add to Planner')+'</article>';
+  }
+  // Jan 1: Earn | You pay (You pay left out while a price line or coupon is hidden)
+  function sumHtml(d){
+    var e=d.rewards_earned>0, p=!d._noPay;
+    if(e&&p)return '<div class="sbs"><div><small>Earn</small><b class="e">'+money(d.rewards_earned)+'</b></div><i></i><div><small>You pay</small><b>'+money(d.final_price)+'</b></div></div>';
+    if(e)return '<div class="tot"><small>Earn</small><b class="e">'+money(d.rewards_earned)+'</b></div>';
+    if(p)return '<div class="tot"><small>You pay</small><b>'+money(d.final_price)+'</b></div>';
+    return '';
+  }
+  // Jan 1 (#50): a deal inside a live store promo (also one shown on its own, like Cetaphil) goes through the promo's Mix & match
+  function addBtn(d,word){
+    var pr=promoOf(d.id);
+    if(pr)return '<button type="button" class="add" data-mix="'+esc(pr.id)+'" data-pick="'+esc(d.id)+'">+ Add in Mix &amp; match</button>';
+    return '<button type="button" class="add" data-add="'+esc(d.id)+'">'+word+'</button>';
   }
   function offerOf(p){return String(p.title||'').replace(/^Spend (\$[\d.]+) get (\$[\d.]+)$/i,'Spend $1, get $2 in Rewards');}
   // Store promo: the app's card (circle top right, STORE PROMO tag), in the grid like a deal
@@ -172,6 +197,7 @@
     its.forEach(function(i){var q=Number(i.quantity||1)||1;reg+=((i.onSale&&Number(i.regularPrice)>0?Number(i.regularPrice):null)||(Number(i.originalPrice)>0?Number(i.originalPrice):Number(i.price||0)))*q;});
     if(!its.length||reg<=0) reg=Number(d.item_price)||0;
     var net=Math.round((Number(d.final_price||0)-Number(d.rewards_earned||0))*100)/100;
+    if(d._noPay)return {net:9999,pct:0};
     return {net:net,pct:net<=0?100:reg>0?Math.max(0,Math.min(100,Math.round((1-net/reg)*100))):0};
   }
   function drawNew(box,pub,promos,cats){
@@ -215,18 +241,19 @@
   function v2Tags(d){return tagList(d).filter(function(o){return !/^\W*top\s*picks?\W*$/i.test(o.x)&&!/^\s*(bogo|buy \d+ get|popular|coming soon)/i.test(o.x);});}
   function card2(d,tip){
     var id=esc(d.id), cps=(d.coupons_list||[]), ct=cps.reduce(function(t,c){return t+(Number(c.value)||0);},0);
-    var pay=Number(d.final_price||0), price=Math.round((pay+ct)*100)/100;
+    // Jan 1: Price = You pay + coupons (adds up for BOGO / spend deals); no Price when the lines are hidden
+    var pay=Number(d.final_price||0), price=(d.upcoming_hide&&d.upcoming_hide.lines)?0:Math.round((pay+ct)*100)/100;
     var t=v2Tags(d).slice(0,2).map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';return '<span style="color:'+ink(c)+';background:'+c+'22">'+(/money\s*maker/i.test(o.x)?MMI:'')+esc(o.x)+'</span>';}).join('');
     var lines=String(d.brand||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);
-    var rows='<div class="r"><span>Price</span><span>'+money(price)+'</span></div>'+(ct>0?'<div class="r"><span>'+(cps.length>1?'Coupons':'Coupon')+'</span><span>-'+money(ct)+'</span></div>':'');
+    var rows=(price>0?'<div class="r"><span>Price</span><span>'+money(price)+'</span></div>':'')+(ct>0?'<div class="r"><span>'+(cps.length>1?'Coupons':'Coupon')+'</span><span>-'+money(ct)+'</span></div>':'');
     var earn=Number(d.rewards_earned||0);
-    var sum=earn>0?'<div class="s2"><div><small>Earn'+(tip?' <button type="button" class="eti" aria-label="What is Earn?">ⓘ</button><span class="etb" role="tooltip">Earn = Rewards you get back to use on your next trip.</span>':'')+'</small><b class="e">'+money(earn)+'</b></div><i></i><div><small>You Pay</small><b>'+money(pay)+'</b></div></div>'
+    var sum=d._noPay?(earn>0?'<div class="s1"><span>Earn</span><b class="e">'+money(earn)+'</b></div>':''):earn>0?'<div class="s2"><div><small>Earn'+(tip?' <button type="button" class="eti" aria-label="What is Earn?">ⓘ</button><span class="etb" role="tooltip">Earn = Rewards you get back to use on your next trip.</span>':'')+'</small><b class="e">'+money(earn)+'</b></div><i></i><div><small>You Pay</small><b>'+money(pay)+'</b></div></div>'
       :'<div class="s1"><span>You Pay</span><b>'+money(pay)+'</b></div>';
     return '<article class="c2"><div class="t2">'+t+'</div>'+
       '<button type="button" class="p2" data-open="'+id+'" aria-label="'+esc(oneLine(d.brand)+' details')+'">'+(photo(d)?'<img loading="lazy" src="'+esc(photo(d))+'" alt="">':'')+'</button>'+
-      '<button type="button" class="n2" data-open="'+id+'">'+lines.map(esc).join('<br>')+'</button>'+(d.title?'<div class="o2">'+esc(d.title)+'</div>':'<div class="o2"></div>')+
+      '<button type="button" class="n2" data-open="'+id+'">'+lines.map(esc).join('<br>')+'</button>'+(ttl(d)?'<div class="o2">'+esc(ttl(d))+'</div>':'<div class="o2"></div>')+
       '<div class="g2"></div><div class="rs">'+rows+'</div>'+sum+
-      '<button type="button" class="add" data-add="'+id+'">+ Add to Planner</button></article>';
+      addBtn(d,'+ Add to Planner')+'</article>';
   }
   function drawV2(box,pub,promos,cats){
     var ch=$('chips'); if(ch) ch.hidden=true;
@@ -300,7 +327,7 @@
     var a=e.target.closest('[data-add]'); if(a){addDeal(a.getAttribute('data-add'));return;}
     var g=e.target.closest('[data-go]'); if(g){go(g.getAttribute('data-go'));return;}
     var sh=e.target.closest('[data-share]'); if(sh){shareDeal(sh.getAttribute('data-share'));return;}
-    var mg=e.target.closest('[data-mixgo]'); if(mg){openMix(mg.getAttribute('data-mixgo'));}
+    var mg=e.target.closest('[data-mixgo]'); if(mg){openMix(mg.getAttribute('data-mixgo'),mg.getAttribute('data-pick'));}
   });
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!root.hidden)closeBox();});
   // Dec 23: while a pop-up is open, Tab stays inside it
@@ -327,7 +354,7 @@
     var pr=promoOf(d.id);
     var head=fromShare?'<div class="cmlg"><img src="/icon.png" alt=""><div><b>Coupon <span>Math</span></b><small>CVS deals this week'+(weekLabel?' · '+esc(weekLabel):'')+'</small></div>'+X+'</div>':'<div class="cmhd"><span></span>'+X+'</div>';
     var btn=pr?'<div class="cmpr"><b>'+esc(pr.mix.promoName||oneLine(pr.brand))+'</b><span>'+esc(offerOf(pr))+'</span><small>Mix &amp; match with other deals in this promo</small></div>'+
-      '<button type="button" class="cmbtn" data-mixgo="'+esc(pr.id)+'">Mix &amp; match</button>'
+      '<button type="button" class="cmbtn" data-mixgo="'+esc(pr.id)+'" data-pick="'+esc(d.id)+'">+ Add in Mix &amp; match</button>'
       :'<button type="button" class="cmbtn" data-add="'+esc(d.id)+'">Add to my planner</button>';
     // Dec 29 (2): the app's new deal details: share at the top, tag, photo, name (one line per brand line) and the two
     // titles with a dot, all centered; price box with PRICE / coupons, then Earn | You Pay
@@ -336,13 +363,14 @@
     var tg=tagList(d).filter(function(o){return !/^\W*top\s*picks?\W*$/i.test(o.x)&&!/\bbogo\b/i.test(o.x);});
     var tgh=tg.length?'<div class="dvtg">'+tg.map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';return '<span style="color:'+ink(c)+';background:'+c+'22">'+(/money\s*maker/i.test(o.x)?MMI:'')+esc(o.x)+'</span>';}).join('')+'</div>':'';
     var cps2=(d.coupons_list||[]).map(function(c){return '<div class="dvr"><span>'+esc(String(c.description||'Coupon').toUpperCase())+'</span><b class="g">-'+money(c.value)+'</b></div>';}).join('');
-    var sum=d.rewards_earned>0?'<div class="dvs"><div><small class="e">Earn</small><b class="e">'+money(d.rewards_earned)+'</b></div><i></i><div><small>You Pay</small><b>'+money(d.final_price)+'</b></div></div>'
+    var sum=d._noPay?(d.rewards_earned>0?'<div class="dvs one"><small class="e">Earn</small><b class="e">'+money(d.rewards_earned)+'</b></div>':'')
+      :d.rewards_earned>0?'<div class="dvs"><div><small class="e">Earn</small><b class="e">'+money(d.rewards_earned)+'</b></div><i></i><div><small>You Pay</small><b>'+money(d.final_price)+'</b></div></div>'
       :'<div class="dvs one"><small>You Pay</small><b>'+money(d.final_price)+'</b></div>';
     var head2=fromShare?head:'<div class="cmhd dvh"><button type="button" class="dvsh" data-share="'+esc(d.id)+'" aria-label="Share this deal">'+SH+'</button>'+X+'</div>';
     openBox(head2+(fromShare?'<div class="dvh2"><button type="button" class="dvsh" data-share="'+esc(d.id)+'" aria-label="Share this deal">'+SH+'</button></div>':'')+
       '<div class="dv2">'+tgh+'<div class="dvph">'+(photo(d)?'<img src="'+esc(photo(d))+'" alt="">':'')+'</div>'+
       '<div class="dvnm">'+bl.map(esc).join('<br>')+'</div>'+(ttl?'<div class="dvof">'+esc(ttl)+'</div>':'')+'</div>'+
-      note+'<div class="dvbox"><div class="dvr"><span>PRICE</span><b>'+money(d.item_price)+'</b></div>'+cps2+sum+'</div>'+
+      note+(Number(d.item_price)>0||cps2||sum?'<div class="dvbox">'+(Number(d.item_price)>0?'<div class="dvr"><span>PRICE</span><b>'+money(d.item_price)+'</b></div>':'')+cps2+sum+'</div>':'')+
       btn+(fromShare?'<button type="button" class="cmsee" data-x>See all of this week\'s deals ›</button>':''),'deal',oneLine(d.brand)||d.title);
     track('home_deal_open',{id:d.id});
   }
@@ -362,14 +390,14 @@
     var d=byId[id]; if(!d) return;
     savePending(id);
     // Already signed in on this browser: straight to the app, which adds it
-    if(signedIn()){try{localStorage.setItem(PENDING,JSON.stringify({kind:'deal',dealId:id,at:Date.now()}));}catch(e){}track('home_add',{id:id,signed:1});closeBox();var g=document.createElement('div');g.className='cmgo';g.innerHTML='<img src="/icon.png" alt=""><b>Adding to your Planner</b><small>Opening Coupon Math…</small><i></i>';document.body.appendChild(g);setTimeout(function(){location.href='/app/';},900);return;}
+    if(signedIn()){try{localStorage.setItem(PENDING,JSON.stringify({kind:'deal',dealId:id,at:Date.now(),src:'site'}));}catch(e){}track('home_add',{id:id,signed:1});closeBox();var g=document.createElement('div');g.className='cmgo';g.innerHTML='<img src="/icon.png" alt=""><b>Adding to your Planner</b><small>Opening Coupon Math…</small><i></i>';document.body.appendChild(g);setTimeout(function(){location.href='/app/';},900);return;}
     var cps=(d.coupons_list||[]).map(function(c){return '<div class="ln g"><span>'+esc(c.description||'Coupon')+'</span><b>-'+money(c.value)+'</b></div>';}).join('');
     openBox('<div class="cmhd"><span class="ey">PREVIEW OF YOUR PLANNER</span>'+X+'</div>'+
       '<div class="cmpv"><div class="cmpvl"><div class="cmpvp">'+(photo(d)?'<img src="'+esc(photo(d))+'" alt="">':'')+'</div>'+
       (d.rewards_earned>0?'<div class="cmpve"><small>Earn</small><b>'+money(d.rewards_earned)+'</b></div>':'')+'</div>'+
-      '<div class="cmpvr"><div class="br">'+esc(oneLine(d.brand))+'</div>'+(d.title?'<div class="of">'+esc(d.title)+'</div>':'')+
-      '<div class="ln"><span class="pc">Price<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><b>'+money(d.item_price)+'</b></div>'+cps+
-      '<div class="ln tt"><span>TOTAL</span><b>'+money(d.final_price)+'</b></div></div></div>'+
+      '<div class="cmpvr"><div class="br">'+esc(oneLine(d.brand))+'</div>'+(ttl(d)?'<div class="of">'+esc(ttl(d))+'</div>':'')+
+      (Number(d.item_price)>0?'<div class="ln"><span class="pc">Price<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><b>'+money(d.item_price)+'</b></div>':'')+cps+
+      (d._noPay?'':'<div class="ln tt"><span>TOTAL</span><b>'+money(d.final_price)+'</b></div>')+'</div></div>'+
       '<button type="button" class="cmbtn" data-go="sign-up">Sign up and add deal</button>'+
       '<div class="alt">Already have an account? <button type="button" data-go="sign-in">Sign in</button></div>','sheet','Preview of your Planner');
     track('home_add',{id:id});
@@ -382,47 +410,82 @@
     location.href='/app/'+to;
   }
   // Mix & match: the app's screen in a window over the site
-  function openMix(id){
+  function openMix(id,pick){
     var p=byId[id]; if(!p) return;
     openBox('<div class="cmhd mx"><span class="mt">Mix &amp; match</span>'+X+'</div>'+
-      '<div class="mxw"><div class="mxl">Loading…</div><iframe title="Mix &amp; match" src="/app/mix/'+encodeURIComponent(id)+'"></iframe></div>','mix','Mix & match');
+      '<div class="mxw"><div class="mxl">Loading…</div><iframe title="Mix &amp; match" src="/app/mix/'+encodeURIComponent(id)+(pick?'?pick='+encodeURIComponent(pick):'')+'"></iframe></div>','mix','Mix & match');
     var f=root.querySelector('iframe'), l=root.querySelector('.mxl');
     if(f) f.addEventListener('load',function(){setTimeout(function(){if(l)l.style.display='none';},900);});
-    track('home_mix_open',{id:id});
+    track('home_mix_open',{id:id,pick:pick||null});
   }
   document.addEventListener('click',function(e){
     if(!root.hidden&&root.contains(e.target)) return;
     var o=e.target.closest('[data-open]'); if(o){openDeal(o.getAttribute('data-open'));return;}
-    var a=e.target.closest('.dcard [data-add]'); if(a){addDeal(a.getAttribute('data-add'));return;}
-    var m=e.target.closest('[data-mix]'); if(m){openMix(m.getAttribute('data-mix'));}
+    var a=e.target.closest('[data-add]'); if(a){addDeal(a.getAttribute('data-add'));return;}
+    var m=e.target.closest('[data-mix]'); if(m){openMix(m.getAttribute('data-mix'),m.getAttribute('data-pick'));}
   });
-  document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-mix]')){e.preventDefault();openMix(e.target.getAttribute('data-mix'));}});
+  document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-mix]')){e.preventDefault();openMix(e.target.getAttribute('data-mix'),e.target.getAttribute('data-pick'));}});
 
+  function getDeal(id){return fetch(BASE+'deals?select='+FIELDS+'&id=eq.'+encodeURIComponent(id),H).then(function(r){return r.json();}).then(function(r){return r&&r[0]?prep(r[0]):null;}).catch(function(){return null;});}
+  function isLive(d){var n=Date.now();return !!d&&(d.published||(d.mix&&d.mix.live===true))&&(!d.week_start||Date.parse(d.week_start)<=n)&&(!d.expires_at||Date.parse(d.expires_at)>n);}
+  function endedBox(d){
+    var head='<div class="cmlg"><img src="/icon.png" alt=""><div><b>Coupon <span>Math</span></b><small>CVS deals this week'+(weekLabel?' · '+esc(weekLabel):'')+'</small></div><button type="button" class="cmx" data-x aria-label="Close">✕</button></div>';
+    var bl=d?String(d.brand||'').split('\n').map(function(x){return x.trim();}).filter(Boolean):[];
+    openBox(head+'<div class="dv2">'+(d&&photo(d)?'<div class="dvph"><img src="'+esc(photo(d))+'" alt=""></div>':'')+
+      (bl.length?'<div class="dvnm">'+bl.map(esc).join('<br>')+'</div>':'')+'</div>'+
+      '<div class="cmend"><b>This deal has ended</b><span>See what\'s on sale this week instead.</span></div>'+
+      '<button type="button" class="cmbtn" data-x>See all of this week\'s deals ›</button>','deal','This deal has ended');
+    track('shared_deal_ended',{id:d?d.id:null});
+  }
+  // Ended deals can't be read with the public key, so the "running another week" link comes from carried_in_pairs()
+  // (only pairs whose newer version is published); follow it (a few hops) to the version that's live now
+  function carriedTo(sid){
+    return fetch(BASE+'rpc/carried_in_pairs',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'})
+      .then(function(r){return r.json();}).then(function(rows){
+        var m={};(Array.isArray(rows)?rows:[]).forEach(function(p){m[p.from_id]=p.to_id;});
+        var id=sid,hops=0;while(m[id]&&hops<6){id=m[id];hops++;}
+        return hops?id:null;
+      }).catch(function(){return null;});
+  }
+  function openShared(sid){
+    var show=function(d){byId[d.id]=d;openDeal(d.id,true);track('shared_deal_open',{id:sid,shown:d.id});};
+    var d0=byId[sid];
+    if(d0&&isLive(d0)){show(d0);return;}
+    (d0?Promise.resolve(d0):getDeal(sid)).then(function(d){
+      if(d&&(isLive(d)||!(d.expires_at&&Date.parse(d.expires_at)<=Date.now()))){show(d);return;} // this week or coming up
+      carriedTo(sid).then(function(to){
+        if(!to){endedBox(d);return;}
+        (byId[to]?Promise.resolve(byId[to]):getDeal(to)).then(function(n){if(n&&isLive(n))show(n);else endedBox(d);});
+      });
+    });
+  }
   function weekShort(w){var m=String(w||'').match(/^([A-Za-z]{3}) (\d+)\s*[–-]\s*([A-Za-z]{3}) (\d+)$/);return m?(m[1]===m[3]?m[1]+' '+m[2]+' – '+m[4]:w):w;}
   var now=new Date().toISOString();
-  var q=BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,items_detail,final_price,coupon_value,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url'+
+  var FIELDS='id,brand,title,title2,deal_tag,deal_tag_custom,deal_tag_color,item_price,items_detail,final_price,coupon_value,rewards_earned,coupons_list,image_url,category,week_label,week_start,expires_at,carry_next,upcoming_hide,store,sort_order,mix,published,notes,link_url';
+  var q=BASE+'deals?select='+FIELDS+
     '&is_custom=eq.false&haul_only=is.false&or=(published.eq.true,mix.not.is.null)&week_start=lte.'+encodeURIComponent(now)+'&expires_at=gt.'+encodeURIComponent(now)+'&order=sort_order.asc';
   var ad=$('allDeals');
   // Jan 1 (Hannah): the website keeps today's look even when the app switches everyone to the new layout; ?layout=new still previews it
   var lyLoad=Promise.resolve();
   var tpLoad=NEW?fetch(BASE+'app_content?key=eq.top_picks_videos&select=content',H).then(function(r){return r.json();}).then(function(r){try{var all=JSON.parse(r[0].content)||{};var w=all[nyWeekKey()]||{};tp={videos:[w.v1,w.v2].filter(Boolean),order:w.order||[]};}catch(e){}}).catch(function(){}):Promise.resolve();
   Promise.all([fetch(q,H).then(function(r){return r.json();}),tpLoad,lyLoad]).then(function(res){var rows=res[0];
-    deals=(Array.isArray(rows)?rows:[]).map(fresh);
+    deals=(Array.isArray(rows)?rows:[]).map(prep);
     deals.forEach(function(d){byId[d.id]=d;});
     var pub=deals.filter(function(d){return d.published;});
     if(pub.length){
-      var wl=pub[0].week_label||'';
+      // Jan 1: the week shown comes from the newest week's deal (an older deal given a later end date keeps its old label)
+      var nw=pub.reduce(function(a,d){return String(d.week_start||'')>String(a.week_start||'')?d:a;},pub[0]);
+      var wl=nw.week_label||'';
       weekLabel=weekShort(wl);
       if($('dwk')) $('dwk').textContent=wl;
       if($('dwks')) $('dwks').textContent=weekShort(wl);
-      var st=$('dstore'); if(st&&pub[0].store) st.textContent=pub[0].store;
-    }
-    if(!pub.length){if(ad)ad.innerHTML='<div class="empty">This week\'s deals are coming soon.</div>';return;}
-    draw();
+      var st=$('dstore'); if(st&&nw.store) st.textContent=nw.store;
+      draw();
+    } else if(ad) ad.innerHTML='<div class="empty">This week\'s deals are coming soon.</div>';
     // Dec 8: a shared deal (couponmath.com/?deal=<id>) opens its pop-up right away
-    try{var sid=new URLSearchParams(location.search).get('deal');
-      if(sid){var go=function(){openDeal(sid,true);track('shared_deal_open',{id:sid});};
-        if(byId[sid])go();else fetch(BASE+'deals?select=id,brand,title,deal_tag,deal_tag_custom,deal_tag_color,item_price,final_price,coupon_value,rewards_earned,coupons_list,image_url,category,week_label,store,sort_order,mix,published,notes,link_url&id=eq.'+encodeURIComponent(sid),H).then(function(r){return r.json();}).then(function(r){if(r&&r[0]){byId[r[0].id]=fresh(r[0]);go();}}).catch(function(){});}}catch(e){}
+    // Jan 1 (#47, #48): also while nothing is published yet; an ended deal jumps to its running-another-week version when
+    // that one is live, otherwise "This deal has ended" (no Add button)
+    try{var sid=new URLSearchParams(location.search).get('deal'); if(sid) openShared(sid);}catch(e){}
   }).catch(function(){if(ad)ad.innerHTML='<div class="empty">Deals couldn\'t load. Try again in a moment.</div>';});
 })();
 

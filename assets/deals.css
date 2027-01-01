@@ -281,6 +281,7 @@ html.cmlock,html.cmlock body{overflow:hidden}
 .cmpr{margin-top:12px;background:#E8F2FC;border:1px solid #B5D5F5;border-radius:12px;padding:10px 12px;text-align:center}
 .cmpr b{display:block;color:#0071E3;font-size:16px}.cmpr span{display:block;color:#0071E3;font-size:14px;font-weight:600}
 .cmpr small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.cmend{margin-top:14px;background:#F4F6FA;border:1px solid #E1E5EC;border-radius:12px;padding:12px;text-align:center}.cmend b{display:block;font-size:17px;color:#141E3C}.cmend span{display:block;color:#5C6880;font-size:14px;margin-top:3px}
 .cmsee{font:inherit;display:block;width:100%;margin-top:12px;border:0;background:none;color:#0071E3;font-weight:700;font-size:15px;cursor:pointer}
 .cmtoast{position:fixed;left:50%;top:24px;transform:translateX(-50%);background:#141E3C;color:#fff;font-size:14px;padding:8px 14px;border-radius:20px;z-index:10000}
 
