@@ -19,7 +19,7 @@
   // "You pay" goes back up by its amount. Every deal goes through this right after it loads.
   function expired(c){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec((c&&c.expires)||'');return !!m&&new Date(+m[1],m[2]-1,+m[3],23,59,59,999).getTime()<Date.now();}
   function fresh(d){
-    var all=d&&d.coupons_list||[],gone=all.filter(expired);if(!gone.length)return d;
+    var all=d&&d.coupons_list||[],gone=all.filter(expired);if(d)d._hadCl=all.length>0;if(!gone.length)return d;
     var lost=gone.reduce(function(t,c){return t+(Number(c.value)||0);},0);
     d.coupons_list=all.filter(function(c){return !expired(c);});
     if(d.coupon_value!=null)lost=Math.min(lost,Number(d.coupon_value)||0);
@@ -30,7 +30,8 @@
   function hide(d){
     var h=d&&d.upcoming_hide; if(!h)return d;
     // Jan 1: hidden coupons come back onto final_price, so nothing (Under $5, Price) hints at them
-    if(h.coupons){var hc=(d.coupons_list||[]).reduce(function(t,c){return t+(Number(c.value)||0);},0)||Number(d.coupon_value)||0;d.final_price=Math.round((Number(d.final_price||0)+hc)*100)/100;d.coupons_list=[];d.coupon_value=0;}
+    // Jan 1 (Batch 3): when the deal had coupon lines (even if all expired, fresh() already put those back), never fall back to coupon_value
+    if(h.coupons){var hc=(d.coupons_list||[]).reduce(function(t,c){return t+(Number(c.value)||0);},0)||(d._hadCl?0:Number(d.coupon_value)||0);d.final_price=Math.round((Number(d.final_price||0)+hc)*100)/100;d.coupons_list=[];d.coupon_value=0;}
     if(h.lines){d.item_price=0;d.items_detail=[];}
     if(h.rewards)d.rewards_earned=0;
     if(h.lines||h.coupons)d._noPay=1;
@@ -353,7 +354,14 @@
     var note=d.notes?'<div class="nt">'+esc(d.notes)+'</div>':'';
     var pr=promoOf(d.id);
     var head=fromShare?'<div class="cmlg"><img src="/icon.png" alt=""><div><b>Coupon <span>Math</span></b><small>CVS deals this week'+(weekLabel?' · '+esc(weekLabel):'')+'</small></div>'+X+'</div>':'<div class="cmhd"><span></span>'+X+'</div>';
-    var btn=pr?'<div class="cmpr"><b>'+esc(pr.mix.promoName||oneLine(pr.brand))+'</b><span>'+esc(offerOf(pr))+'</span><small>Mix &amp; match with other deals in this promo</small></div>'+
+    // Jan 1 (Batch 3): a deal shared from Upcoming (its week hasn't started) can't be added yet, promo deal or not
+    // Jan 1: a plain date week_start ("2027-01-03") is New York midnight, not UTC midnight
+    var wsPlain=d.week_start&&/^\d{4}-\d{2}-\d{2}$/.test(String(d.week_start));
+    var nyToday=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+    var soon=d.week_start&&(wsPlain?String(d.week_start)>nyToday:Date.parse(d.week_start)>Date.now());
+    var sday=soon?(wsPlain?new Date(d.week_start+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'}):new Date(d.week_start).toLocaleDateString('en-US',{weekday:'long',timeZone:'America/New_York'})):'';
+    var btn=soon?'<div class="cmend"><b>Coming '+esc(sday)+'</b><span>This deal can be added to your Planner once its week starts.</span></div>'
+      :pr?'<div class="cmpr"><b>'+esc(pr.mix.promoName||oneLine(pr.brand))+'</b><span>'+esc(offerOf(pr))+'</span><small>Mix &amp; match with other deals in this promo</small></div>'+
       '<button type="button" class="cmbtn" data-mixgo="'+esc(pr.id)+'" data-pick="'+esc(d.id)+'">+ Add in Mix &amp; match</button>'
       :'<button type="button" class="cmbtn" data-add="'+esc(d.id)+'">Add to my planner</button>';
     // Dec 29 (2): the app's new deal details: share at the top, tag, photo, name (one line per brand line) and the two
@@ -426,7 +434,8 @@
   });
   document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-mix]')){e.preventDefault();openMix(e.target.getAttribute('data-mix'),e.target.getAttribute('data-pick'));}});
 
-  function getDeal(id){return fetch(BASE+'deals?select='+FIELDS+'&id=eq.'+encodeURIComponent(id),H).then(function(r){return r.json();}).then(function(r){return r&&r[0]?prep(r[0]):null;}).catch(function(){return null;});}
+  // Jan 1 (Batch 3): never Only-for-my-haul or custom deals
+  function getDeal(id){return fetch(BASE+'deals?select='+FIELDS+'&id=eq.'+encodeURIComponent(id)+'&is_custom=eq.false&haul_only=is.false',H).then(function(r){return r.json();}).then(function(r){return r&&r[0]?prep(r[0]):null;}).catch(function(){return null;});}
   function isLive(d){var n=Date.now();return !!d&&(d.published||(d.mix&&d.mix.live===true))&&(!d.week_start||Date.parse(d.week_start)<=n)&&(!d.expires_at||Date.parse(d.expires_at)>n);}
   function endedBox(d){
     var head='<div class="cmlg"><img src="/icon.png" alt=""><div><b>Coupon <span>Math</span></b><small>CVS deals this week'+(weekLabel?' · '+esc(weekLabel):'')+'</small></div><button type="button" class="cmx" data-x aria-label="Close">✕</button></div>';
@@ -453,14 +462,31 @@
     if(d0&&isLive(d0)){show(d0);return;}
     (d0?Promise.resolve(d0):getDeal(sid)).then(function(d){
       if(d&&(isLive(d)||!(d.expires_at&&Date.parse(d.expires_at)<=Date.now()))){show(d);return;} // this week or coming up
-      carriedTo(sid).then(function(to){
-        if(!to){endedBox(d);return;}
-        (byId[to]?Promise.resolve(byId[to]):getDeal(to)).then(function(n){if(n&&isLive(n))show(n);else endedBox(d);});
+      // Jan 1 (Batch 3): follow the deal's own carry_next first (store promo deals are live through mix.live, and
+      // carried_in_pairs only pairs published deals); then carried_in_pairs
+      var hop=function(x,n){
+        if(!x||!x.carry_next||n>=6)return Promise.resolve(null);
+        return (byId[x.carry_next]?Promise.resolve(byId[x.carry_next]):getDeal(x.carry_next)).then(function(y){
+          if(!y)return null;if(isLive(y))return y;return hop(y,n+1);
+        });
+      };
+      hop(d,0).then(function(live){
+        if(live){show(live);return;}
+        carriedTo(sid).then(function(to){
+          if(!to){endedBox(d);return;}
+          (byId[to]?Promise.resolve(byId[to]):getDeal(to)).then(function(n){if(n&&isLive(n))show(n);else endedBox(d);});
+        });
       });
     });
   }
   function weekShort(w){var m=String(w||'').match(/^([A-Za-z]{3}) (\d+)\s*[–-]\s*([A-Za-z]{3}) (\d+)$/);return m?(m[1]===m[3]?m[1]+' '+m[2]+' – '+m[4]:w):w;}
   var now=new Date().toISOString();
+  // Jan 1 (Batch 3): reload when the store week changes or a shown deal has ended while the tab stayed open
+  // (checked when the tab comes back and once a minute; never while a pop-up is open)
+  var loadWeek=nyWeekKey();
+  function stale(){if(nyWeekKey()!==loadWeek)return true;var n=Date.now();for(var i=0;i<deals.length;i++){var e=deals[i].expires_at;if(e&&Date.parse(e)<=n)return true;}return false;}
+  function maybeReload(){if(document.visibilityState==='hidden'||!root.hidden)return;if(stale()){try{var u=new URL(location.href);if(u.searchParams.has('deal')){u.searchParams.delete('deal');history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(e){}location.reload();}}
+  document.addEventListener('visibilitychange',maybeReload);window.addEventListener('focus',maybeReload);setInterval(maybeReload,60000);
   var FIELDS='id,brand,title,title2,deal_tag,deal_tag_custom,deal_tag_color,item_price,items_detail,final_price,coupon_value,rewards_earned,coupons_list,image_url,category,week_label,week_start,expires_at,carry_next,upcoming_hide,store,sort_order,mix,published,notes,link_url';
   var q=BASE+'deals?select='+FIELDS+
     '&is_custom=eq.false&haul_only=is.false&or=(published.eq.true,mix.not.is.null)&week_start=lte.'+encodeURIComponent(now)+'&expires_at=gt.'+encodeURIComponent(now)+'&order=sort_order.asc';
