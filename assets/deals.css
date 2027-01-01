@@ -468,3 +468,6 @@ html.cmlock,html.cmlock body{overflow:hidden}
 .dcard .sbs b{font-size:22px;font-weight:800}
 .dcard .sbs b.e{color:#0050FC}
 @media(max-width:700px){.dcard .sbs small{font-size:12.5px}.dcard .sbs b{font-size:19px}}
+/* Dec 31 (Hannah): deals with no Rewards: the line above "You pay" sits a bit higher (halfway to the Earn cards' line) */
+@media (min-width:901px){.dcard .tot{padding-top:15px}}
+@media (max-width:700px){.dcard .tot{padding-top:18px}}
