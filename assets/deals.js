@@ -388,9 +388,9 @@
     var url='https://couponmath.com/?deal='+encodeURIComponent(id);
     var title=oneLine(d.brand)+(d.title?' · '+d.title:'');
     var phone=matchMedia('(pointer:coarse)').matches;
-    track('site_deal_share',{id:id,how:phone&&navigator.share?'share':'copy'});
-    if(phone&&navigator.share){navigator.share({title:title,url:url}).catch(function(){});return;}
-    var done=function(){var t=document.createElement('div');t.className='cmtoast';t.textContent='Link copied';document.body.appendChild(t);setTimeout(function(){t.remove();},1800);};
+    
+    if(phone&&navigator.share){navigator.share({title:title,url:url}).then(function(){track('site_deal_share',{id:id,how:'share'});},function(){});return;}
+    var done=function(){track('site_deal_share',{id:id,how:'copy'});var t=document.createElement('div');t.className='cmtoast';t.textContent='Link copied';document.body.appendChild(t);setTimeout(function(){t.remove();},1800);};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,function(){prompt('Copy this link',url);});}else{prompt('Copy this link',url);}
   }
   // The sign-up sheet: the deal as it will look in the Planner, then Sign up and add deal
