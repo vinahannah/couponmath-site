@@ -472,3 +472,8 @@ html.cmlock,html.cmlock body{overflow:hidden}
 /* Dec 31 (Hannah): deals with no Rewards: the line above "You pay" sits a bit higher (halfway to the Earn cards' line) */
 @media (min-width:901px){.dcard .tot{padding-top:15px}}
 @media (max-width:700px){.dcard .tot{padding-top:18px}}
+
+/* Jan 1: BOGO line under Price (like the app's deal card), the app's BOGO orange for words (tagInk #B23C00) */
+.dcard .pr.bgl{padding-top:0;color:#B23C00;font-weight:600}
+.c2 .rs .r.bgl{color:#B23C00;font-weight:600}
+.dvr.bgl{color:#B23C00;font-weight:600}.dvr.bgl b{color:#B23C00;font-size:17px}

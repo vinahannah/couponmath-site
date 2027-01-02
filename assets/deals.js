@@ -88,10 +88,31 @@
 
   // Deal card (style 1): name, deal in gray, coupon tags, Earn left / You pay right
   // Dec 30: one small gray Price line (Reg. crossed out when on sale)
+  // Jan 1 (option A, like the app's deal card): a BOGO deal shows Price = every item at its full price, then its own orange
+  // line "BOGO 50% off −$3.15". off = what the BOGO line(s) take off (bogoLine % off lines and classic 2-line BOGO deals);
+  // item_price is already after the BOGO, so full = item_price + off. You pay (final_price) is unchanged.
+  function bogoOf(d){
+    var its=(d&&d.items_detail)||[],off=0,lab='',get=1,buy=1;
+    its.forEach(function(i,k){
+      if(!i||!(i.bogoLine||i.isBogoDiscounted))return;
+      var o=Number(i.originalPrice!=null?i.originalPrice:i.price)||0,q=Math.max(1,Number(i.quantity)||1);
+      off+=Math.max(0,o-(Number(i.price)||0))*q;
+      if(!lab&&i.bogoLabel)lab=String(i.bogoLabel);
+      if(i.isBogoDiscounted&&!i.bogoLine){get=q;if(its.length===2&&its[1-k])buy=Math.max(1,Number(its[1-k].quantity)||1);}
+    });
+    off=Math.round(off*100)/100; if(!(off>0.004))return null;
+    if(!lab){ // same words as the app (constants/bogo.ts bogoKindLabel / bogoLineLabel)
+      var k=String(d.bogo_discount||''),pc=/^(\d+)pct$/.exec(k),o2=k==='free'?'FREE':pc?pc[1]+'% off':'';
+      lab=buy===1&&get===1?(k==='free'?'BOGO FREE':pc?'BOGO '+pc[1]+'% off':'BOGO Discount'):(o2?'Buy '+buy+' get '+get+' '+o2:'Buy '+buy+' get '+get);
+    }
+    return {off:off,full:Math.round(((Number(d.item_price)||0)+off)*100)/100,label:lab.replace(/\bfree\b/gi,'FREE')};
+  }
+  function bogoRow(b,cls){return '<div class="'+cls+' bgl"><span>'+esc(b.label)+'</span><span>−'+money(b.off)+'</span></div>';}
   function prLine(d){
     var p=Number(d.item_price)||0;if(!(p>0))return'';
     var reg=(d.items_detail||[]).reduce(function(t,i){var q=Number(i&&i.quantity)||1;return t+((i&&i.onSale&&Number(i.regularPrice)>Number(i.price))?Number(i.regularPrice):Number((i&&(i.originalPrice||i.price))||0))*q;},0);
-    return '<div class="pr"><span>Price</span><span>'+(reg>p+0.004?'<em><i class="rg">Reg. </i><s>'+money(reg)+'</s></em> ':'')+money(p)+'</span></div>';
+    var b=bogoOf(d); if(b)p=b.full;
+    return '<div class="pr"><span>Price</span><span>'+(reg>p+0.004?'<em><i class="rg">Reg. </i><s>'+money(reg)+'</s></em> ':'')+money(p)+'</span></div>'+(b?bogoRow(b,'pr'):'');
   }
   function card(d){
     var cps=(d.coupons_list||[]).map(function(c){return '<span>'+esc(c.description||'Coupon')+' '+money(c.value)+SC+'</span>';}).join('');
@@ -252,7 +273,8 @@
     var pay=Number(d.final_price||0), price=(d.upcoming_hide&&d.upcoming_hide.lines)?0:Math.round((pay+ct)*100)/100;
     var t=v2Tags(d).slice(0,2).map(function(o){var c=/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#3B63E8';return '<span style="color:'+ink(c)+';background:'+c+'22">'+(/money\s*maker/i.test(o.x)?MMI:'')+esc(o.x)+'</span>';}).join('');
     var lines=String(d.brand||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);
-    var rows=(price>0?'<div class="r"><span>Price</span><span>'+money(price)+'</span></div>':'')+(ct>0?'<div class="r"><span>'+(cps.length>1?'Coupons':'Coupon')+'</span><span>-'+money(ct)+'</span></div>':'');
+    var b2=price>0?bogoOf(d):null; if(b2)price=Math.round((price+b2.off)*100)/100;
+    var rows=(price>0?'<div class="r"><span>Price</span><span>'+money(price)+'</span></div>'+(b2?bogoRow(b2,'r'):''):'')+(ct>0?'<div class="r"><span>'+(cps.length>1?'Coupons':'Coupon')+'</span><span>-'+money(ct)+'</span></div>':'');
     var earn=Number(d.rewards_earned||0);
     var sum=d._noPay?(earn>0?'<div class="s1"><span>Earn</span><b class="e">'+money(earn)+'</b></div>':''):earn>0?'<div class="s2"><div><small>Earn'+(tip?' <button type="button" class="eti" aria-label="What is Earn?">ⓘ</button><span class="etb" role="tooltip">Earn = Rewards you get back to use on your next trip.</span>':'')+'</small><b class="e">'+money(earn)+'</b></div><i></i><div><small>You Pay</small><b>'+money(pay)+'</b></div></div>'
       :'<div class="s1"><span>You Pay</span><b>'+money(pay)+'</b></div>';
@@ -386,7 +408,7 @@
     openBox(head2+(fromShare?'<div class="dvh2"><button type="button" class="dvsh" data-share="'+esc(d.id)+'" aria-label="Share this deal">'+SH+'</button></div>':'')+
       '<div class="dv2">'+tgh+'<div class="dvph">'+(photo(d)?'<img src="'+esc(photo(d))+'" alt="">':'')+'</div>'+
       '<div class="dvnm">'+bl.map(esc).join('<br>')+'</div>'+(ttl?'<div class="dvof">'+esc(ttl)+'</div>':'')+'</div>'+
-      note+(Number(d.item_price)>0||cps2||sum?'<div class="dvbox">'+(Number(d.item_price)>0?'<div class="dvr"><span>PRICE</span><b>'+money(d.item_price)+'</b></div>':'')+cps2+sum+'</div>':'')+
+      note+(Number(d.item_price)>0||cps2||sum?'<div class="dvbox">'+(Number(d.item_price)>0?(function(){var b=bogoOf(d);return '<div class="dvr"><span>PRICE</span><b>'+money(b?b.full:d.item_price)+'</b></div>'+(b?'<div class="dvr bgl"><span>'+esc(b.label.toUpperCase())+'</span><b>−'+money(b.off)+'</b></div>':'');})():'')+cps2+sum+'</div>':'')+
       btn+(fromShare?'<button type="button" class="cmsee" data-x>See all of this week\'s deals ›</button>':''),'deal',oneLine(d.brand)||d.title);
     if(!fromShare) track('home_deal_open',{id:d.id}); // Jan 1: a shared link counts once (shared_deal_open)
   }
