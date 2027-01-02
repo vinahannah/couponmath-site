@@ -165,10 +165,17 @@ VISITOR=read('cm_vid'); if(!VISITOR) VISITOR=Math.random().toString(36).slice(2)
 var SRC=(function(){var q=(location.search.match(/[?&]src=([a-z]+)/i)||[])[1];var ua=navigator.userAgent||'',ref=document.referrer||'';
   if(/tiktok/i.test(q||'')||/musical_ly|BytedanceWebview|TikTok/i.test(ua)||/tiktok\./i.test(ref))return 'tiktok';
   if(/instagram/i.test(q||'')||/Instagram/i.test(ua)||/instagram\./i.test(ref))return 'instagram';return 'other';})();
-function track(ev){if(ME&&ev!=='me')return;try{fetch("https://noylxdmcugembxnwpipb.supabase.co/rest/v1/site_events",{method:'POST',keepalive:true,headers:{apikey:"sb_publishable_Til6cvd0tAebF5CKhA9qWw_Lx4ygo6P",Authorization:"Bearer sb_publishable_Til6cvd0tAebF5CKhA9qWw_Lx4ygo6P",'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({event:ev,visitor:VISITOR,source:SRC})}).catch(function(){});}catch(e){}}
-window.cmTrack=function(ev){track(ev);};
+// Jan 1: small details with an event (SQL 129 site_events.props): a plain object, up to 8 keys, only text / number /
+// true-false values, text cut to 60 characters; anything else is left out
+function smallProps(p){if(!p||typeof p!=='object'||Array.isArray(p))return null;var o={},n=0;for(var k in p){if(!Object.prototype.hasOwnProperty.call(p,k))continue;if(n>=8)break;var v=p[k],t=typeof v;if(t==='string')v=v.slice(0,60);else if(t==='number'){if(!isFinite(v))continue;}else if(t!=='boolean')continue;o[String(k).slice(0,40)]=v;n++;}return n?o:null;}
+function sendEv(b){return fetch("https://noylxdmcugembxnwpipb.supabase.co/rest/v1/site_events",{method:'POST',keepalive:true,headers:{apikey:"sb_publishable_Til6cvd0tAebF5CKhA9qWw_Lx4ygo6P",Authorization:"Bearer sb_publishable_Til6cvd0tAebF5CKhA9qWw_Lx4ygo6P",'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(b)});}
+// a refused row with details (database not updated yet, or details too big) is sent again without them, so the event isn't lost
+function track(ev,props){if(ME&&ev!=='me')return;try{var b={event:ev,visitor:VISITOR,source:SRC},pr=smallProps(props);if(pr)b.props=pr;sendEv(b).then(function(r){if(!r.ok&&b.props&&r.status>=400&&r.status<500){delete b.props;sendEv(b).catch(function(){});}}).catch(function(){});}catch(e){}}
+window.cmTrack=function(ev,props){track(ev,props);};
 if(/[?&]me\b/.test(location.search)) track('me');
-if(PAGE==='home') track('view');
+// Jan 1: deals.js reloads the page itself at the week change / when a deal ends; that load isn't a new visit
+var cmAutoReload=false;try{cmAutoReload=sessionStorage.getItem('cm_auto_reload')==='1';sessionStorage.removeItem('cm_auto_reload');}catch(e){}
+if(PAGE==='home'&&!cmAutoReload) track('view');
 (function(){var ph=document.getElementById('photo'); if(!ph) return; var taps=0,timer=null;
   ph.addEventListener('click',function(){taps++;clearTimeout(timer);timer=setTimeout(function(){taps=0;},1500);if(taps<5)return;taps=0;keep('cm_me','1');ME=true;track('me');
     var c=document.createElement('div');c.textContent='✓';c.style.cssText='position:absolute;width:22px;height:22px;border-radius:11px;background:#2E7D32;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;pointer-events:none;transition:opacity .4s';

@@ -31,7 +31,9 @@
     var h=d&&d.upcoming_hide; if(!h)return d;
     // Jan 1: hidden coupons come back onto final_price, so nothing (Under $5, Price) hints at them
     // Jan 1 (Batch 3): when the deal had coupon lines (even if all expired, fresh() already put those back), never fall back to coupon_value
-    if(h.coupons){var hc=(d.coupons_list||[]).reduce(function(t,c){return t+(Number(c.value)||0);},0)||(d._hadCl?0:Number(d.coupon_value)||0);d.final_price=Math.round((Number(d.final_price||0)+hc)*100)/100;d.coupons_list=[];d.coupon_value=0;}
+    // Jan 1 (Batch 8): only coupon lines still on the row come back onto final_price; never coupon_value (since SQL 120 the
+    // public row already has the hidden coupons stripped, and on BOGO deals coupon_value holds the BOGO discount)
+    if(h.coupons){var hc=(d.coupons_list||[]).reduce(function(t,c){return t+(Number(c.value)||0);},0);d.final_price=Math.round((Number(d.final_price||0)+hc)*100)/100;d.coupons_list=[];d.coupon_value=0;}
     if(h.lines){d.item_price=0;d.items_detail=[];}
     if(h.rewards)d.rewards_earned=0;
     if(h.lines||h.coupons)d._noPay=1;
@@ -353,8 +355,10 @@
   function promoOf(id){for(var i=0;i<deals.length;i++){var p=deals[i];if(p.mix&&p.mix.dealIds&&p.mix.dealIds.indexOf(id)>=0&&p.mix.live!==false)return p;}return null;}
   var SH='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
   var weekLabel='';
+  function isPromoCard(d){return !!(d&&d.deal_type==='spend_get'&&d.mix&&Array.isArray(d.mix.dealIds));}
   function openDeal(id,fromShare){
     var d=byId[id]; if(!d) return;
+    if(isPromoCard(d)){openMix(d.id);return;}
     var note=d.notes?'<div class="nt">'+esc(d.notes)+'</div>':'';
     var pr=promoOf(d.id);
     var head=fromShare?'<div class="cmlg"><img src="/icon.png" alt=""><div><b>Coupon <span>Math</span></b><small>CVS deals this week'+(weekLabel?' · '+esc(weekLabel):'')+'</small></div>'+X+'</div>':'<div class="cmhd"><span></span>'+X+'</div>';
@@ -384,7 +388,7 @@
       '<div class="dvnm">'+bl.map(esc).join('<br>')+'</div>'+(ttl?'<div class="dvof">'+esc(ttl)+'</div>':'')+'</div>'+
       note+(Number(d.item_price)>0||cps2||sum?'<div class="dvbox">'+(Number(d.item_price)>0?'<div class="dvr"><span>PRICE</span><b>'+money(d.item_price)+'</b></div>':'')+cps2+sum+'</div>':'')+
       btn+(fromShare?'<button type="button" class="cmsee" data-x>See all of this week\'s deals ›</button>':''),'deal',oneLine(d.brand)||d.title);
-    track('home_deal_open',{id:d.id});
+    if(!fromShare) track('home_deal_open',{id:d.id}); // Jan 1: a shared link counts once (shared_deal_open)
   }
   // Share: phones = the phone's share menu, computers = copy the link
   function shareDeal(id){
@@ -422,13 +426,13 @@
     location.href='/app/'+to;
   }
   // Mix & match: the app's screen in a window over the site
-  function openMix(id,pick){
+  function openMix(id,pick,quiet){
     var p=byId[id]; if(!p) return;
     openBox('<div class="cmhd mx"><span class="mt">Mix &amp; match</span>'+X+'</div>'+
       '<div class="mxw"><div class="mxl">Loading…</div><iframe title="Mix &amp; match" src="/app/mix/'+encodeURIComponent(id)+(pick?'?pick='+encodeURIComponent(pick):'')+'"></iframe></div>','mix','Mix & match');
     var f=root.querySelector('iframe'), l=root.querySelector('.mxl');
     if(f) f.addEventListener('load',function(){setTimeout(function(){if(l)l.style.display='none';},900);});
-    track('home_mix_open',{id:id,pick:pick||null});
+    if(!quiet) track('home_mix_open',{id:id,pick:pick||null}); // a shared link counts once (shared_deal_open)
   }
   document.addEventListener('click',function(e){
     if(!root.hidden&&root.contains(e.target)) return;
@@ -439,7 +443,12 @@
   document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-mix]')){e.preventDefault();openMix(e.target.getAttribute('data-mix'),e.target.getAttribute('data-pick'));}});
 
   // Jan 1 (Batch 3): never Only-for-my-haul or custom deals
-  function getDeal(id){return fetch(BASE+'deals?select='+FIELDS+'&id=eq.'+encodeURIComponent(id)+'&is_custom=eq.false&haul_only=is.false',H).then(function(r){return r.json();}).then(function(r){return r&&r[0]?prep(r[0]):null;}).catch(function(){return null;});}
+  // Batch 8: a failed read (no connection) rejects, so it's never mistaken for "This deal has ended"
+  function getDeal(id){return fetch(BASE+'deals?select='+FIELDS+'&id=eq.'+encodeURIComponent(id)+'&is_custom=eq.false&haul_only=is.false',H).then(function(r){if(!r.ok)throw new Error('load');return r.json();}).then(function(r){return Array.isArray(r)&&r[0]?prep(r[0]):null;});}
+  function failBox(){
+    openBox('<div class="cmend"><b>This deal couldn\'t load</b><span>Check your connection and try again in a moment.</span></div>'+
+      '<button type="button" class="cmbtn" data-x>OK</button>','deal','This deal couldn\'t load');
+  }
   function isLive(d){var n=Date.now();return !!d&&(d.published||(d.mix&&d.mix.live===true))&&(!d.week_start||Date.parse(d.week_start)<=n)&&(!d.expires_at||Date.parse(d.expires_at)>n);}
   function endedBox(d){
     var head='<div class="cmlg"><img src="/icon.png" alt=""><div><b>Coupon <span>Math</span></b><small>CVS deals this week'+(weekLabel?' · '+esc(weekLabel):'')+'</small></div><button type="button" class="cmx" data-x aria-label="Close">✕</button></div>';
@@ -454,14 +463,15 @@
   // (only pairs whose newer version is published); follow it (a few hops) to the version that's live now
   function carriedTo(sid){
     return fetch(BASE+'rpc/carried_in_pairs',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:'{}'})
-      .then(function(r){return r.json();}).then(function(rows){
+      .then(function(r){if(!r.ok)throw new Error('load');return r.json();}).then(function(rows){
         var m={};(Array.isArray(rows)?rows:[]).forEach(function(p){m[p.from_id]=p.to_id;});
         var id=sid,hops=0;while(m[id]&&hops<6){id=m[id];hops++;}
         return hops?id:null;
-      }).catch(function(){return null;});
+      });
   }
   function openShared(sid){
-    var show=function(d){byId[d.id]=d;openDeal(d.id,true);track('shared_deal_open',{id:sid,shown:d.id});};
+    // Jan 1 (Batch 8): a shared store promo card opens its Mix & match window (not the deal pop-up with Add to my planner)
+    var show=function(d){byId[d.id]=d;if(isPromoCard(d)&&isLive(d))openMix(d.id,null,true);else openDeal(d.id,true);track('shared_deal_open',{id:sid,shown:d.id});}; // a promo not live yet = the "Coming Sunday" pop-up
     var d0=byId[sid];
     if(d0&&isLive(d0)){show(d0);return;}
     (d0?Promise.resolve(d0):getDeal(sid)).then(function(d){
@@ -478,10 +488,10 @@
         if(live){show(live);return;}
         carriedTo(sid).then(function(to){
           if(!to){endedBox(d);return;}
-          (byId[to]?Promise.resolve(byId[to]):getDeal(to)).then(function(n){if(n&&isLive(n))show(n);else endedBox(d);});
-        });
-      });
-    });
+          (byId[to]?Promise.resolve(byId[to]):getDeal(to)).then(function(n){if(n&&isLive(n))show(n);else endedBox(d);},failBox);
+        },failBox);
+      },failBox);
+    },failBox);
   }
   function weekShort(w){var m=String(w||'').match(/^([A-Za-z]{3}) (\d+)\s*[–-]\s*([A-Za-z]{3}) (\d+)$/);return m?(m[1]===m[3]?m[1]+' '+m[2]+' – '+m[4]:w):w;}
   var now=new Date().toISOString();
@@ -489,9 +499,9 @@
   // (checked when the tab comes back and once a minute; never while a pop-up is open)
   var loadWeek=nyWeekKey();
   function stale(){if(nyWeekKey()!==loadWeek)return true;var n=Date.now();for(var i=0;i<deals.length;i++){var e=deals[i].expires_at;if(e&&Date.parse(e)<=n)return true;}return false;}
-  function maybeReload(){if(document.visibilityState==='hidden'||!root.hidden)return;if(stale()){try{var u=new URL(location.href);if(u.searchParams.has('deal')){u.searchParams.delete('deal');history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(e){}location.reload();}}
+  function maybeReload(){if(document.visibilityState==='hidden'||!root.hidden)return;if(stale()){try{var u=new URL(location.href);if(u.searchParams.has('deal')){u.searchParams.delete('deal');history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(e){}try{sessionStorage.setItem('cm_auto_reload','1');}catch(e){}location.reload();}}
   document.addEventListener('visibilitychange',maybeReload);window.addEventListener('focus',maybeReload);setInterval(maybeReload,60000);
-  var FIELDS='id,brand,title,title2,deal_tag,deal_tag_custom,deal_tag_color,item_price,items_detail,final_price,coupon_value,rewards_earned,coupons_list,image_url,category,week_label,week_start,expires_at,carry_next,upcoming_hide,store,sort_order,mix,published,notes,link_url';
+  var FIELDS='id,deal_type,brand,title,title2,deal_tag,deal_tag_custom,deal_tag_color,item_price,items_detail,final_price,coupon_value,rewards_earned,coupons_list,image_url,category,week_label,week_start,expires_at,carry_next,upcoming_hide,store,sort_order,mix,published,notes,link_url';
   var q=BASE+'deals?select='+FIELDS+
     '&is_custom=eq.false&haul_only=is.false&or=(published.eq.true,mix.not.is.null)&week_start=lte.'+encodeURIComponent(now)+'&expires_at=gt.'+encodeURIComponent(now)+'&order=sort_order.asc';
   var ad=$('allDeals');
@@ -516,7 +526,9 @@
     // Jan 1 (#47, #48): also while nothing is published yet; an ended deal jumps to its running-another-week version when
     // that one is live, otherwise "This deal has ended" (no Add button)
     try{var sid=new URLSearchParams(location.search).get('deal'); if(sid) openShared(sid);}catch(e){}
-  }).catch(function(){if(ad)ad.innerHTML='<div class="empty">Deals couldn\'t load. Try again in a moment.</div>';});
+  }).catch(function(){if(ad)ad.innerHTML='<div class="empty">Deals couldn\'t load. Try again in a moment.</div>';
+    // Jan 1 (Batch 8): a shared ?deal= link still opens (getDeal fetches it by itself)
+    try{var sid2=new URLSearchParams(location.search).get('deal'); if(sid2) openShared(sid2);}catch(e){}});
 })();
 
 // Dec 29: a floating "↑ Back to top" on the right (a little in from the edge), on computers and phones; it shows once
