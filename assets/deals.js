@@ -79,6 +79,10 @@
   var deals=[], byId={}, cat='all';
   var SC='<svg class="sc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6"/></svg>';
   function photo(d){return d&&(d.image_url||(d.image_urls&&d.image_urls[0]))||'';}
+  // Jan 1: cards and store promo photos load the small copy saved next to each admin photo ("abc.jpg" → "abc_t.jpg", 360 px);
+  // the pop-up keeps the full photo. No small copy = the full photo (onerror).
+  function thumbOf(u){var c=String(u||'').split('?')[0];if(c.indexOf('/deal-images/')<0||c.indexOf('/deal-images/trim/')>=0||/_t\.jpg$/i.test(c))return '';return /\.(jpe?g|png|webp|gif)$/i.test(c)?c.replace(/\.(jpe?g|png|webp|gif)$/i,'_t.jpg'):c+'_t.jpg';}
+  function thumbImg(u){var t=thumbOf(u);return t?'<img loading="lazy" src="'+esc(t)+'" data-full="'+esc(u)+'" onerror="this.onerror=null;this.src=this.getAttribute(\'data-full\')" alt="">':'<img loading="lazy" src="'+esc(u)+'" alt="">';}
 
   // Deal card (style 1): name, deal in gray, coupon tags, Earn left / You pay right
   // Dec 30: one small gray Price line (Reg. crossed out when on sale)
@@ -94,7 +98,7 @@
     var earn=d.rewards_earned>0?'<div class="ern"><small>Earn</small><b>'+money(d.rewards_earned)+'</b></div>':'';
     var id=esc(d.id);
     return '<article class="dcard">'+
-      '<button type="button" class="ph" data-open="'+id+'" aria-label="'+esc(tagList(d).map(function(o){return o.x;}).concat(oneLine(d.brand)+' details').join(', '))+'">'+(photo(d)?'<img loading="lazy" src="'+esc(photo(d))+'" alt="">':'')+tagsHtml(d)+'</button>'+
+      '<button type="button" class="ph" data-open="'+id+'" aria-label="'+esc(tagList(d).map(function(o){return o.x;}).concat(oneLine(d.brand)+' details').join(', '))+'">'+(photo(d)?thumbImg(photo(d)):'')+tagsHtml(d)+'</button>'+
       '<div><button type="button" class="br" data-open="'+id+'">'+esc(oneLine(d.brand))+'</button>'+(ttl(d)?'<div class="of">'+esc(ttl(d))+'</div>':'<div class="of" aria-hidden="true">&nbsp;</div>')+'</div>'+
       (cps?'<div class="cp">'+cps+'</div>':'')+prLine(d)+sumHtml(d)+addBtn(d,'Add to Planner')+'</article>';
   }
@@ -117,7 +121,7 @@
   function promoCard(p){
     var ids=p.mix.dealIds, imgs=[];
     ids.forEach(function(id){var u=photo(byId[id]);if(u&&imgs.indexOf(u)<0)imgs.push(u);});
-    var cells=imgs.slice(0,4).map(function(u){return '<span><img loading="lazy" src="'+esc(u)+'" alt=""></span>';});
+    var cells=imgs.slice(0,4).map(function(u){return '<span>'+thumbImg(u)+'</span>';});
     return '<article class="pcard" data-mix="'+esc(p.id)+'" tabindex="0" role="button">'+
       '<span class="tag">STORE PROMO</span><div class="pg n'+cells.length+'">'+cells.join('')+'</div>'+
       '<div><div class="br">'+esc(p.mix.promoName||oneLine(p.brand))+'</div><div class="of">'+esc(offerOf(p))+'</div></div>'+
@@ -130,7 +134,7 @@
     ids.forEach(function(id){var u=photo(byId[id]);if(u&&imgs.indexOf(u)<0)imgs.push(u);});
     return '<div class="prow" data-mix="'+esc(p.id)+'" data-n="'+ids.length+'" tabindex="0" role="button">'+
       '<div class="pl"><span class="tag">STORE PROMO</span><div class="ln"><span class="br">'+esc(p.mix.promoName||oneLine(p.brand))+'</span><span class="of">'+esc(offerOf(p))+'</span></div></div>'+
-      '<div class="pph">'+imgs.slice(0,8).map(function(u){return '<span><img loading="lazy" src="'+esc(u)+'" alt=""></span>';}).join('')+'<span class="more"></span></div>'+
+      '<div class="pph">'+imgs.slice(0,8).map(function(u){return '<span>'+thumbImg(u)+'</span>';}).join('')+'<span class="more"></span></div>'+
       '<span class="mm">Mix &amp; match ›</span></div>';
   }
   function fitPromos(){
@@ -251,7 +255,7 @@
     var sum=d._noPay?(earn>0?'<div class="s1"><span>Earn</span><b class="e">'+money(earn)+'</b></div>':''):earn>0?'<div class="s2"><div><small>Earn'+(tip?' <button type="button" class="eti" aria-label="What is Earn?">ⓘ</button><span class="etb" role="tooltip">Earn = Rewards you get back to use on your next trip.</span>':'')+'</small><b class="e">'+money(earn)+'</b></div><i></i><div><small>You Pay</small><b>'+money(pay)+'</b></div></div>'
       :'<div class="s1"><span>You Pay</span><b>'+money(pay)+'</b></div>';
     return '<article class="c2"><div class="t2">'+t+'</div>'+
-      '<button type="button" class="p2" data-open="'+id+'" aria-label="'+esc(oneLine(d.brand)+' details')+'">'+(photo(d)?'<img loading="lazy" src="'+esc(photo(d))+'" alt="">':'')+'</button>'+
+      '<button type="button" class="p2" data-open="'+id+'" aria-label="'+esc(oneLine(d.brand)+' details')+'">'+(photo(d)?thumbImg(photo(d)):'')+'</button>'+
       '<button type="button" class="n2" data-open="'+id+'">'+lines.map(esc).join('<br>')+'</button>'+(ttl(d)?'<div class="o2">'+esc(ttl(d))+'</div>':'<div class="o2"></div>')+
       '<div class="g2"></div><div class="rs">'+rows+'</div>'+sum+
       addBtn(d,'+ Add to Planner')+'</article>';
